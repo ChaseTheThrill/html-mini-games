@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>航母大战驱逐舰 🚢✈️</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#4FC3F7;
+    font-family:"Comic Sans MS","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
+  #c { display:block; width:100vw; height:100vh; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// ================== 基础 ==================
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2), VIEW = 1, PORTRAIT = false, viewReady = false;
+function resize(){
+  const iw = Math.max(320, window.innerWidth), ih = Math.max(320, window.innerHeight);
+  cv.width = iw*DPR; cv.height = ih*DPR;
+  cv.style.width = iw+'px'; cv.style.height = ih+'px';
+  PORTRAIT = iw < ih;
+  if(PORTRAIT){
+    // 竖屏：扩展横向逻辑世界，把航母/驱逐舰整体缩小到放得下
+    VIEW = iw / 660;
+    W = 660; H = ih / VIEW;
+  } else {
+    VIEW = 1; W = iw; H = ih;
+  }
+  ctx.setTransform(DPR*VIEW, 0, 0, DPR*VIEW, 0, 0);
+  if(viewReady){ buildWaves(); setCarrierPos(); }
+}
+window.addEventListener('resize', resize); resize();
+const rand = (a,b)=>a+Math.random()*(b-a);
+const pick = a=>a[(Math.random()*a.length)|0];
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// ================== 音效 ==================
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(f0,f1,dur,type,vol,delay){
+  const ac=audio(); if(!ac) return;
+  const t=ac.currentTime+(delay||0);
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.05);
+}
+function noise(dur,vol,freq,delay){
+  const ac=audio(); if(!ac) return;
+  const t=ac.currentTime+(delay||0);
+  const n=ac.sampleRate*dur, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=ac.createBufferSource(); s.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq;
+  const g=ac.createGain(); g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t);
+}
+const sfx = {
+  launch(){ tone(280,1100,0.35,'sawtooth',0.14); noise(0.3,0.25,800); },
+  boom(){ noise(0.5,0.7,500); tone(180,40,0.5,'sine',0.45); },
+  ding(){ [880,1175,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.14,i*0.05)); },
+  fanfare(){ [523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.3,i*0.1)); }
+};
+
+// ================== 状态 ==================
+let planes = [], missiles = [], destroyers = [], parts = [], pops = [], confetti = [], waves = [], gulls = [];
+let score = 0, tGlobal = 0, hintA = 1;
+const carrier = { x:0, y:0, sway:0, deckY:0, catX:0, landX:0 };
+const MAX_SORTIES = 3;  // 同时最多起飞的飞机数
+// 甲板上的停机位坐标（相对航母中心）
+const PARK_SPOTS = [-120, -70, -20, 30, 80];
+let parkUsed = [];  // 每个停机位是否被占用
+
+// 生成波浪
+function buildWaves(){
+  waves = [];
+  for(let i=0;i<40;i++) waves.push({ x:rand(0,W), y:rand(H*0.48, H), amp:rand(3,8), sp:rand(20,50), ph:rand(0,6.28) });
+}
+buildWaves();
+
+// 海鸥
+for(let i=0;i<5;i++) gulls.push({ x:rand(0,W), y:rand(H*0.1, H*0.35), sp:rand(20,45), ph:rand(0,6.28) });
+
+// ================== 生成 ==================
+function spawnDestroyer(){
+  const types = ['destroyer','cruiser','sub'];
+  const type = pick(types);
+  const colors = { destroyer:'#546E7A', cruiser:'#37474F', sub:'#455A64' };
+  destroyers.push({
+    x: W+120, y: rand(H*0.52, H*0.85),
+    vx: rand(35,70), type, c: colors[type],
+    bob: rand(0,6.28), blink: rand(0,3),
+    hp: 1, t: 0
+  });
+}
+function ensureEnemies(){ while(destroyers.length < 3) spawnDestroyer(); }
+ensureEnemies();
+
+// 点击放飞战斗机
+function launchPlane(tx, ty){
+  audio();
+  // 找最近的驱逐舰
+  let best=null, bd=1e9;
+  for(const d of destroyers){
+    if(d.dead) continue;
+    const dd = (d.x-tx)**2 + (d.y-ty)**2;
+    if(dd<bd){ bd=dd; best=d; }
+  }
+  if(!best) return;
+  // 同时在空中的飞机数上限
+  const active = planes.filter(p=>p.state!=='parked').length;
+  if(active >= MAX_SORTIES) return;
+  // 找一个空闲停机位
+  let spotIdx = parkUsed.findIndex(u=>!u);
+  if(spotIdx<0){ spotIdx = 0; } // 没有空位也允许（复用）
+  parkUsed[spotIdx] = true;
+
+  sfx.launch();
+  planes.push({
+    x: carrier.x + PARK_SPOTS[spotIdx],
+    y: carrier.deckY - 8,
+    state: 'taxi_to_cat',
+    spot: spotIdx,
+    tx: carrier.catX, ty: carrier.deckY - 8,   // 滑向弹射器
+    target: best, t:0, trail:[], rot:0, hasFired:false,
+    orbitT:0, orbitAng:0, orbitCx:0, orbitCy:0, orbitR:160,
+    catT:0, landT:0, vx:0, vy:0
+  });
+}
+
+// 盘旋参数：半径大、高度高，并按屏幕自适应保证整圈都在画面内
+function orbitParams(target){
+  const R = Math.min(160, Math.max(100, H*0.30));
+  const alt = Math.min(320, Math.max(170, H*0.42));
+  // 圆心四边钳制：整圈（含半径）都必须留在画面内
+  const cx = Math.max(R+10, Math.min(W-R-10, target.x));
+  const cy = Math.max(R+70, Math.min(H-R-30, target.y - alt));
+  return { R, cx, cy };
+}
+
+// 更新飞机状态机
+function updatePlane(p, dt){
+  p.t += dt;
+  switch(p.state){
+    case 'taxi_to_cat': {
+      const dx=p.tx-p.x, dy=p.ty-p.y, d=Math.hypot(dx,dy);
+      if(d<6){
+        p.state='catapult'; p.catT=0; p.vx=0;
+      } else {
+        p.x += dx/d*120*dt; p.y += dy/d*120*dt;
+        p.rot = Math.atan2(dy,dx) + Math.PI/2;
+      }
+      break;
+    }
+    case 'catapult': {
+      // 弹射：沿甲板向右加速，然后抬头起飞
+      p.catT += dt;
+      const accel = 1200;
+      p.vx += accel*dt;
+      p.x = carrier.catX + p.vx*p.catT*0.5; // 向右滑跑
+      p.y = carrier.deckY - 8 - Math.max(0, (p.catT-0.25))*80; // 0.25秒后抬头
+      p.rot = -Math.PI/2 - Math.max(0,(p.catT-0.25))*0.8; // 从水平慢慢抬头
+      if(p.catT > 0.6){
+        p.state='climb'; p.vx = 300; p.vy = -200;
+      }
+      if(p.catT<0.5) p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>14) p.trail.shift();
+      break;
+    }
+    case 'climb': {
+      // 爬升到高空：飞向"盘旋大圆"上的切入点（从圆心指向飞机的方向与圆的交点），
+      // 这样切入盘旋时零跳变、直接沿圆周飞行
+      if(p.target && !p.target.dead){
+        const o = orbitParams(p.target);
+        p.orbitCx = o.cx; p.orbitCy = o.cy; p.orbitR = o.R;
+      }
+      p.orbitAng = Math.atan2(p.y - p.orbitCy, p.x - p.orbitCx);
+      p.tx = p.orbitCx + Math.cos(p.orbitAng) * p.orbitR;
+      p.ty = p.orbitCy + Math.sin(p.orbitAng) * p.orbitR;
+      const dx=p.tx-p.x, dy=p.ty-p.y;
+      const ang = Math.atan2(dy,dx);
+      p.vx += (Math.cos(ang)*400 - p.vx)*dt*1.6;
+      p.vy += (Math.sin(ang)*400 - p.vy)*dt*1.6;
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      p.rot = ang + Math.PI/2;
+      p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>14) p.trail.shift();
+      if(Math.hypot(dx,dy) < 70){ p.state='orbit'; p.orbitT=0; }
+      break;
+    }
+    case 'orbit': {
+      // 高空大半径正圆盘旋：圆心在切入时锁定（不再随目标漂移），飞机严格沿圆周飞行
+      p.orbitT += dt;
+      const ORBIT_SPEED = 380;
+      p.orbitAng += (ORBIT_SPEED / p.orbitR) * dt;
+      p.x = p.orbitCx + Math.cos(p.orbitAng) * p.orbitR;
+      p.y = p.orbitCy + Math.sin(p.orbitAng) * p.orbitR;
+      p.rot = p.orbitAng + Math.PI/2;   // 机头严格沿圆周切线
+      p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>16) p.trail.shift();
+      // 转满完整一圈后发射导弹（半径大→一圈约2.6秒，小屏约1.9秒）
+      const lapTime = Math.PI*2*p.orbitR / ORBIT_SPEED;
+      if(p.orbitT >= lapTime + 0.15) p.state='attack';
+      break;
+    }
+    case 'attack': {
+      // 盘旋结束，发射导弹，飞机掉头返航（不撞击目标）
+      if(!p.hasFired){
+        p.hasFired = true;
+        sfx.launch();
+        let tgt = p.target;
+        if(tgt && !tgt.dead){
+          const dx=tgt.x-p.x, dy=tgt.y-p.y, d=Math.hypot(dx,dy)||1;
+          missiles.push({
+            x: p.x, y: p.y,
+            vx: dx/d*340,
+            vy: dy/d*340,
+            target: tgt, t:0, trail:[]
+          });
+        }
+      }
+      // 立即掉头返航
+      p.state='return';
+      break;
+    }
+    case 'return': {
+      // 直线返航：飞到航母斜角甲板前方上空的进场起点
+      // 进场起点在航母右侧前方，保持一定高度，准备直线降落
+      p.tx = carrier.x + 180;           // 甲板右前方
+      p.ty = carrier.deckY - 90;         // 保持进场高度
+      const dx=p.tx-p.x, dy=p.ty-p.y, d=Math.hypot(dx,dy);
+      // 朝向返航点，但慢慢抬头为降落姿态做准备
+      const targetRot = Math.atan2(dy,dx) + Math.PI/2;
+      p.rot += (targetRot - p.rot) * Math.min(1, dt*3);
+      const sp = 340;
+      p.x += dx/d*sp*dt; p.y += dy/d*sp*dt;
+      p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>10) p.trail.shift();
+      if(d < 40){ p.state='landing'; p.landT=0; }
+      break;
+    }
+    case 'landing': {
+      // 直线进场降落：从进场起点沿固定斜率直线下降到甲板
+      // 起点 (carrier.x+180, deckY-90)，终点 (landX, deckY-6)
+      p.landT += dt;
+      const totalDist = Math.hypot(carrier.x+180 - carrier.landX, carrier.deckY-90 - (carrier.deckY-6));
+      const progress = Math.min(1, p.landT * 280 / totalDist); // 匀速直线降落
+      const startX = carrier.x + 180, startY = carrier.deckY - 90;
+      const endX = carrier.landX, endY = carrier.deckY - 6;
+      p.x = startX + (endX - startX) * progress;
+      p.y = startY + (endY - startY) * progress;
+      // 降落姿态：机头略微朝上
+      p.rot = Math.atan2(endY-startY, endX-startX) + Math.PI/2 - 0.15;
+      p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>8) p.trail.shift();
+      if(progress >= 1){
+        // 触舰，尾钩抓拦阻索急停
+        p.y = carrier.deckY - 6;
+        p.landT = 0;
+        // 滑回停机位
+        p.state='taxi_back';
+        p.tx = carrier.x + PARK_SPOTS[p.spot];
+        p.ty = carrier.deckY - 8;
+      }
+      break;
+    }
+    case 'taxi_back': {
+      const dx=p.tx-p.x, dy=p.ty-p.y, d=Math.hypot(dx,dy);
+      if(d<6){
+        p.state='parked';
+        parkUsed[p.spot] = false; // 释放停机位
+        p.dead = true; // 变回甲板上的静态飞机
+      } else {
+        p.x += dx/d*100*dt; p.y += dy/d*100*dt;
+        p.rot = Math.atan2(dy,dx) + Math.PI/2;
+      }
+      break;
+    }
+    case 'parked':
+      p.dead = true;
+      break;
+  }
+}
+
+// ================== 导弹更新 ==================
+function updateMissiles(dt){
+  for(const m of missiles){
+    m.t += dt;
+    // 追踪目标（轻微导引）
+    if(m.target && !m.target.dead){
+      const dx=m.target.x-m.x, dy=m.target.y-m.y, d=Math.hypot(dx,dy);
+      const ang=Math.atan2(dy,dx);
+      const cur=Math.atan2(m.vy,m.vx);
+      let diff=ang-cur;
+      while(diff>Math.PI) diff-=Math.PI*2;
+      while(diff<-Math.PI) diff+=Math.PI*2;
+      const newAng=cur+diff*Math.min(1,dt*6);
+      const sp=Math.hypot(m.vx,m.vy);
+      m.vx=Math.cos(newAng)*sp; m.vy=Math.sin(newAng)*sp;
+    }
+    m.x += m.vx*dt; m.y += m.vy*dt;
+    m.trail.push({x:m.x,y:m.y});
+    if(m.trail.length>10) m.trail.shift();
+    // 命中判定
+    if(m.target && !m.target.dead){
+      const dx=m.target.x-m.x, dy=m.target.y-m.y;
+      if(dx*dx+dy*dy < 60*60){
+        // 爆炸
+        sfx.boom();
+        for(let i=0;i<34;i++){
+          parts.push({ x:m.x, y:m.y, vx:rand(-240,240), vy:rand(-240,240),
+            life:rand(0.6,1.3), t:0, r:rand(3,7),
+            c:pick(['#FF5252','#FF9800','#FFEB3B','#FFF','#FF7043']) });
+        }
+        m.target.dead = true;
+        score++;
+        sfx.ding();
+        pops.push({ x:m.target.x, y:m.target.y-30, txt:'+1', c:'#E53935', t:0, life:1 });
+        if(score%10===0){
+          sfx.fanfare();
+          for(let i=0;i<60;i++) confetti.push({
+            x:rand(0,W), y:rand(-100,-10), vx:rand(-80,80), vy:rand(100,260),
+            r:rand(4,9), c:pick(['#FF5252','#FFEB3B','#4CAF50','#29B6F6','#AB47BC','#FF7043']),
+            a:rand(0,6.28), va:rand(-5,5), life:rand(2.5,5), t:0 });
+        }
+        m.dead = true;
+      }
+    }
+    if(m.t > 3.5 || m.x<-50 || m.x>W+50 || m.y<-50 || m.y>H+50) m.dead = true;
+  }
+  missiles = missiles.filter(m=>!m.dead);
+}
+// 绘制导弹
+function drawMissile(m){
+  for(let i=0;i<m.trail.length;i++){
+    const t=m.trail[i], a=i/m.trail.length;
+    ctx.globalAlpha=a*0.8;
+    ctx.fillStyle='#FFAB40';
+    ctx.beginPath(); ctx.arc(t.x,t.y,3.5*a+1,0,6.28); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  const ang=Math.atan2(m.vy,m.vx);
+  ctx.save(); ctx.translate(m.x,m.y); ctx.rotate(ang);
+  // 弹体
+  ctx.fillStyle='#90A4AE';
+  ctx.beginPath();
+  ctx.moveTo(10,0); ctx.lineTo(-6,4); ctx.lineTo(-6,-4); ctx.closePath(); ctx.fill();
+  // 弹头
+  ctx.fillStyle='#FF5252';
+  ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(4,2); ctx.lineTo(4,-2); ctx.closePath(); ctx.fill();
+  // 尾焰
+  ctx.fillStyle='#FF6F00';
+  ctx.beginPath(); ctx.moveTo(-6,3); ctx.lineTo(-12-Math.random()*6,0); ctx.lineTo(-6,-3); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ================== 输入 ==================
+function onTap(e){
+  e.preventDefault();
+  const rc = cv.getBoundingClientRect();
+  // 竖屏世界缩放：把屏幕坐标换算回逻辑世界坐标
+  const x = ((e.clientX!==undefined?e.clientX:e.touches[0].clientX) - rc.left) / VIEW;
+  const y = ((e.clientY!==undefined?e.clientY:e.touches[0].clientY) - rc.top) / VIEW;
+  hintA = 0;
+  launchPlane(x, y);
+}
+window.addEventListener('pointerdown', onTap, {passive:false});
+window.addEventListener('contextmenu', e=>e.preventDefault());
+
+// ================== 绘制背景 ==================
+function drawBG(){
+  // 天空渐变
+  const g = ctx.createLinearGradient(0,0,0,H*0.5);
+  g.addColorStop(0,'#81D4FA'); g.addColorStop(1,'#B3E5FC');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H*0.5);
+
+  // 太阳（笑脸）
+  const sx=W*0.88, sy=H*0.12, sr=Math.min(W,H)*0.06;
+  const halo=ctx.createRadialGradient(sx,sy,sr*0.5,sx,sy,sr*3);
+  halo.addColorStop(0,'rgba(255,235,59,0.4)'); halo.addColorStop(1,'rgba(255,235,59,0)');
+  ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(sx,sy,sr*3,0,6.28); ctx.fill();
+  ctx.fillStyle='#FFEB3B';
+  ctx.beginPath(); ctx.arc(sx,sy,sr,0,6.28); ctx.fill();
+  // 光芒
+  ctx.strokeStyle='#FFC107'; ctx.lineWidth=4; ctx.lineCap='round';
+  for(let i=0;i<8;i++){
+    const a = tGlobal*0.3 + i*Math.PI/4;
+    ctx.beginPath();
+    ctx.moveTo(sx+Math.cos(a)*sr*1.3, sy+Math.sin(a)*sr*1.3);
+    ctx.lineTo(sx+Math.cos(a)*sr*1.8, sy+Math.sin(a)*sr*1.8);
+    ctx.stroke();
+  }
+  // 笑脸
+  ctx.fillStyle='#6D4C41';
+  ctx.beginPath(); ctx.arc(sx-sr*0.3,sy-sr*0.1,sr*0.12,0,6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx+sr*0.3,sy-sr*0.1,sr*0.12,0,6.28); ctx.fill();
+  ctx.strokeStyle='#6D4C41'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(sx,sy+sr*0.15,sr*0.35,0.2,Math.PI-0.2); ctx.stroke();
+
+  // 云朵
+  for(let i=0;i<4;i++){
+    const cx = (W*0.15 + i*W*0.25 + tGlobal*8) % (W+200) - 100;
+    const cy = H*0.08 + i*18;
+    drawCloud(cx, cy, 0.8+i%2*0.3);
+  }
+
+  // 大海
+  const sea = ctx.createLinearGradient(0,H*0.48,0,H);
+  sea.addColorStop(0,'#29B6F6'); sea.addColorStop(0.5,'#039BE5'); sea.addColorStop(1,'#0277BD');
+  ctx.fillStyle=sea; ctx.fillRect(0,H*0.48,W,H*0.52);
+
+  // 波浪线
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2;
+  for(const wv of waves){
+    ctx.beginPath();
+    for(let x=0; x<W; x+=20){
+      const y = wv.y + Math.sin(x*0.02 + tGlobal*wv.sp*0.05 + wv.ph)*wv.amp;
+      if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+
+  // 远处海平面闪光
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  for(let i=0;i<8;i++){
+    const x = (i*150 + tGlobal*30)%W;
+    ctx.fillRect(x, H*0.49+rand(-2,2), 30, 2);
+  }
+}
+function drawCloud(x,y,s){
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(x,y,22*s,0,6.28); ctx.arc(x+22*s,y-6*s,18*s,0,6.28);
+  ctx.arc(x+42*s,y,22*s,0,6.28); ctx.arc(x+20*s,y+8*s,20*s,0,6.28);
+  ctx.fill();
+}
+
+// ================== 绘制海鸥 ==================
+function drawGulls(){
+  for(const g of gulls){
+    g.x -= g.sp*0.016;
+    if(g.x < -30){ g.x = W+30; g.y = rand(H*0.1, H*0.35); }
+    const flap = Math.sin(tGlobal*6+g.ph)*6;
+    ctx.strokeStyle='#37474F'; ctx.lineWidth=2.5; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(g.x-10, g.y+flap*0.5);
+    ctx.quadraticCurveTo(g.x-5, g.y-flap, g.x, g.y);
+    ctx.quadraticCurveTo(g.x+5, g.y-flap, g.x+10, g.y+flap*0.5);
+    ctx.stroke();
+  }
+}
+
+// ================== 绘制航母 ==================
+function drawCarrier(){
+  const x = carrier.x, y = carrier.y + Math.sin(carrier.sway)*3;
+  carrier.deckY = y - 42;
+  carrier.catX = x + 110;       // 舰艏弹射器起点
+  carrier.landX = x - 40;       // 斜角甲板降落区
+  ctx.save();
+  ctx.translate(x, y);
+
+  // ===== 船身水线阴影 =====
+  ctx.fillStyle='rgba(0,0,0,0.16)';
+  ctx.beginPath(); ctx.ellipse(0, 58, 200, 14, 0, 0, 6.28); ctx.fill();
+
+  // ===== 船体（写实：前倾舰艏、方艉，向上连接到甲板） =====
+  const hullG = ctx.createLinearGradient(0,-20,0,60);
+  hullG.addColorStop(0,'#455A64'); hullG.addColorStop(0.3,'#263238'); hullG.addColorStop(1,'#1C313A');
+  ctx.fillStyle = hullG;
+  ctx.beginPath();
+  ctx.moveTo(-185, -20);           // 艉部甲板下沿左
+  ctx.lineTo(-195, 30);            // 艉部外张
+  ctx.lineTo(-195, 55);            // 艉底部
+  ctx.lineTo(185, 55);             // 舰艏底部
+  ctx.lineTo(195, 30);             // 球鼻艏外张
+  ctx.lineTo(185, -20);            // 艏部甲板下沿右
+  ctx.closePath(); ctx.fill();
+  // 水线
+  ctx.strokeStyle='#0D1B22'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-192,30); ctx.lineTo(192,30); ctx.stroke();
+  // 甲板下沿阴影
+  ctx.fillStyle='rgba(0,0,0,0.25)';
+  ctx.fillRect(-185,-22,370,6);
+  // 舷号（舰艏水线以上）
+  ctx.fillStyle='#FFEB3B';
+  ctx.font='bold 16px "Arial Black"'; ctx.textAlign='center';
+  ctx.fillText('CVN-78', 150, 48);
+
+  // ===== 飞行甲板（写实：全通甲板 + 左舷斜角甲板） =====
+  const deckG = ctx.createLinearGradient(0,-50,0,-20);
+  deckG.addColorStop(0,'#3E4C54'); deckG.addColorStop(1,'#2C3940');
+  ctx.fillStyle = deckG;
+  // 主甲板
+  ctx.beginPath();
+  ctx.moveTo(-185, -20);
+  ctx.lineTo(185, -20);
+  ctx.lineTo(195, -45);
+  ctx.lineTo(175, -60);
+  ctx.lineTo(-175, -60);
+  ctx.lineTo(-195, -45);
+  ctx.closePath(); ctx.fill();
+  // 斜角甲板（向左伸出，降落区）
+  ctx.fillStyle = '#37474F';
+  ctx.beginPath();
+  ctx.moveTo(-185, -30);
+  ctx.lineTo(-100, -60);
+  ctx.lineTo(-150, -60);
+  ctx.lineTo(-215, -30);
+  ctx.closePath(); ctx.fill();
+  // 甲板边线
+  ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(-185,-20); ctx.lineTo(185,-20);
+  ctx.moveTo(185,-20); ctx.lineTo(195,-45);
+  ctx.moveTo(-185,-20); ctx.lineTo(-215,-30);
+  ctx.stroke();
+
+  // ===== 弹射器轨道（舰艏两条） =====
+  ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(60,-52); ctx.lineTo(180,-52); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(60,-40); ctx.lineTo(180,-40); ctx.stroke();
+  // 弹射器末端导流板（升起的挡板）
+  ctx.fillStyle='#546E7A';
+  ctx.fillRect(55,-56,6,16); ctx.fillRect(55,-44,6,16);
+
+  // ===== 拦阻索（斜角甲板降落区，4条） =====
+  ctx.strokeStyle='rgba(255,235,59,0.6)'; ctx.lineWidth=2;
+  for(let i=0;i<4;i++){
+    const lx = -80 - i*22;
+    ctx.beginPath(); ctx.moveTo(lx-30,-58); ctx.lineTo(lx+10,-38); ctx.stroke();
+  }
+
+  // ===== 甲板中线 / 降落区标识 =====
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2; ctx.setLineDash([12,8]);
+  ctx.beginPath(); ctx.moveTo(-150,-50); ctx.lineTo(160,-50); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // ===== 舷侧升降机（甲板边缘的矩形开口） =====
+  ctx.fillStyle='#263238';
+  roundRect(-160, -58, 50, 12, 3); ctx.fill();
+  roundRect(60, -58, 50, 12, 3); ctx.fill();
+
+  // ===== 岛式上层建筑（右舷，写实多层） =====
+  const islX = 40;
+  // 舰桥主体
+  const islG = ctx.createLinearGradient(islX,-130,islX,-60);
+  islG.addColorStop(0,'#546E7A'); islG.addColorStop(1,'#37474F');
+  ctx.fillStyle = islG;
+  roundRect(islX-22, -130, 50, 72, 5); ctx.fill();
+  // 驾驶舱（玻璃）
+  ctx.fillStyle='#4FC3F7';
+  roundRect(islX-18, -122, 42, 14, 3); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1;
+  for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(islX-18+i*11,-122); ctx.lineTo(islX-18+i*11,-108); ctx.stroke(); }
+  // 舰桥窗户（下层）
+  ctx.fillStyle='#263238';
+  roundRect(islX-16, -92, 38, 10, 2); ctx.fill();
+  // 烟囱（后倾）
+  ctx.fillStyle='#37474F';
+  ctx.beginPath();
+  ctx.moveTo(islX+18, -110); ctx.lineTo(islX+30, -115);
+  ctx.lineTo(islX+30, -70); ctx.lineTo(islX+18, -68);
+  ctx.closePath(); ctx.fill();
+  // 烟囱口
+  ctx.fillStyle='#263238';
+  ctx.fillRect(islX+18, -115, 14, 6);
+  // 黑烟
+  ctx.fillStyle='rgba(120,120,120,0.45)';
+  for(let i=0;i<4;i++){
+    const sy = -115 - i*16 - Math.sin(tGlobal*2+i)*3;
+    ctx.beginPath(); ctx.arc(islX+30, sy, 8+i*5, 0, 6.28); ctx.fill();
+  }
+  // 主桅杆
+  ctx.fillStyle='#455A64';
+  ctx.fillRect(islX-2, -158, 4, 30);
+  // 旋转雷达（顶板）
+  ctx.strokeStyle='#CFD8DC'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.save(); ctx.translate(islX, -158); ctx.rotate(tGlobal*1.8);
+  ctx.beginPath(); ctx.moveTo(-16,0); ctx.lineTo(16,0); ctx.stroke();
+  ctx.restore();
+  // 雷达球
+  ctx.fillStyle='#B0BEC5';
+  ctx.beginPath(); ctx.arc(islX+14, -148, 5, 0, 6.28); ctx.fill();
+  // 卫星通信天线
+  ctx.strokeStyle='#CFD8DC'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(islX-12,-130); ctx.lineTo(islX-12,-142); ctx.stroke();
+  ctx.fillStyle='#FFEB3B';
+  ctx.beginPath(); ctx.arc(islX-12,-144,2.5,0,6.28); ctx.fill();
+
+  // ===== 甲板上停放的飞机（未被使用的停机位） =====
+  for(let i=0;i<PARK_SPOTS.length;i++){
+    if(!parkUsed[i]){
+      drawParkedPlane(PARK_SPOTS[i], -42, pick(['#1565C0','#00838F','#4527A0','#37474F']));
+    }
+  }
+
+  ctx.restore();
+}
+// 甲板停放的飞机（顶视）
+function drawParkedPlane(px, py, c){
+  ctx.save(); ctx.translate(px, py); ctx.scale(0.55,0.55);
+  // 机翼
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(-22,-4); ctx.lineTo(22,-4); ctx.lineTo(16,4); ctx.lineTo(-16,4);
+  ctx.closePath(); ctx.fill();
+  // 机身
+  ctx.beginPath();
+  ctx.moveTo(0,-14); ctx.lineTo(5,12); ctx.lineTo(-5,12); ctx.closePath(); ctx.fill();
+  // 尾翼
+  ctx.beginPath(); ctx.moveTo(-8,10); ctx.lineTo(8,10); ctx.lineTo(4,16); ctx.lineTo(-4,16); ctx.fill();
+  // 驾驶舱
+  ctx.fillStyle='#81D4FA';
+  ctx.beginPath(); ctx.ellipse(0,-4,3,5,0,0,6.28); ctx.fill();
+  // 机翼折起的边线（航母舰载机特征）
+  ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(-16,-4); ctx.lineTo(-14,-10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16,-4); ctx.lineTo(14,-10); ctx.stroke();
+  ctx.restore();
+}
+
+// ================== 绘制战斗机（写实舰载机） ==================
+function drawPlane(p){
+  // 尾迹
+  for(let i=0;i<p.trail.length;i++){
+    const t=p.trail[i], a=i/p.trail.length;
+    ctx.globalAlpha=a*0.6;
+    ctx.fillStyle='#FFE082';
+    ctx.beginPath(); ctx.arc(t.x,t.y,5*a+1,0,6.28); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.rotate(p.rot);
+  // 尾焰（弹射/加力时更长）
+  const afterburner = (p.state==='catapult' || p.state==='climb' || p.state==='attack');
+  if(afterburner){
+    const fl = 8 + Math.random()*14;
+    ctx.fillStyle='#FF6F00';
+    ctx.beginPath(); ctx.moveTo(-5,12); ctx.lineTo(0,12+fl); ctx.lineTo(5,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#FFEB3B';
+    ctx.beginPath(); ctx.moveTo(-2.5,12); ctx.lineTo(0,12+fl*0.6); ctx.lineTo(2.5,12); ctx.closePath(); ctx.fill();
+  }
+  // 机翼（后掠翼 + 翼尖）
+  ctx.fillStyle='#1565C0';
+  ctx.beginPath();
+  ctx.moveTo(-26,4); ctx.lineTo(-6,-6); ctx.lineTo(6,-6); ctx.lineTo(26,4);
+  ctx.lineTo(22,10); ctx.lineTo(-22,10); ctx.closePath(); ctx.fill();
+  // 机翼高光
+  ctx.fillStyle='rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.moveTo(-20,6); ctx.lineTo(-4,-4); ctx.lineTo(0,-4); ctx.lineTo(-14,6); ctx.closePath(); ctx.fill();
+  // 机身
+  const bodyG = ctx.createLinearGradient(-7,0,7,0);
+  bodyG.addColorStop(0,'#0D47A1'); bodyG.addColorStop(0.5,'#1976D2'); bodyG.addColorStop(1,'#0D47A1');
+  ctx.fillStyle=bodyG;
+  ctx.beginPath();
+  ctx.moveTo(0,-20); ctx.lineTo(6,-2); ctx.lineTo(7,12); ctx.lineTo(-7,12); ctx.lineTo(-6,-2);
+  ctx.closePath(); ctx.fill();
+  // 机头雷达罩（深色尖头）
+  ctx.fillStyle='#263238';
+  ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(3,-12); ctx.lineTo(-3,-12); ctx.closePath(); ctx.fill();
+  // 驾驶舱（气泡座舱）
+  ctx.fillStyle='#81D4FA';
+  ctx.beginPath(); ctx.ellipse(0,-6,3.5,7,0,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.6)';
+  ctx.beginPath(); ctx.ellipse(-1.2,-8,1.2,2.5,-0.3,0,6.28); ctx.fill();
+  // 双垂尾
+  ctx.fillStyle='#0D47A1';
+  ctx.beginPath(); ctx.moveTo(-7,8); ctx.lineTo(-11,16); ctx.lineTo(-4,12); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7,8); ctx.lineTo(11,16); ctx.lineTo(4,12); ctx.fill();
+  // 尾喷口
+  ctx.fillStyle='#37474F';
+  ctx.beginPath(); ctx.ellipse(-3,12,3,2,0,0,6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(3,12,3,2,0,0,6.28); ctx.fill();
+  // 机翼下挂载导弹
+  ctx.fillStyle='#B0BEC5';
+  ctx.fillRect(-18,8,8,3); ctx.fillRect(10,8,8,3);
+  ctx.restore();
+}
+
+// ================== 绘制驱逐舰（写实军舰） ==================
+function drawDestroyer(d){
+  ctx.save();
+  ctx.translate(d.x, d.y + Math.sin(d.bob)*3);
+  const blink = (Math.sin(d.blink)>0.95)?0.2:1;
+  // 阴影
+  ctx.fillStyle='rgba(0,0,0,0.16)';
+  ctx.beginPath(); ctx.ellipse(0,32,82,11,0,0,6.28); ctx.fill();
+
+  if(d.type==='sub'){
+    // ===== 写实潜水艇 =====
+    const subG = ctx.createLinearGradient(0,-20,0,20);
+    subG.addColorStop(0,'#37474F'); subG.addColorStop(1,'#1C313A');
+    ctx.fillStyle = subG;
+    ctx.beginPath(); ctx.ellipse(0,0,82,20,0,0,6.28); ctx.fill();
+    // 艇首声呐罩（圆头）
+    ctx.fillStyle='#263238';
+    ctx.beginPath(); ctx.arc(-82,0,20,0,6.28); ctx.fill();
+    // 艇尾螺旋桨
+    ctx.fillStyle='#546E7A';
+    ctx.beginPath(); ctx.arc(82,0,9,0,6.28); ctx.fill();
+    ctx.strokeStyle='#37474F'; ctx.lineWidth=3; ctx.lineCap='round';
+    ctx.save(); ctx.translate(82,0); ctx.rotate(tGlobal*4);
+    ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(8,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(0,8); ctx.stroke();
+    ctx.restore();
+    // 指挥围壳（帆罩）
+    ctx.fillStyle='#37474F';
+    roundRect(-18,-34,40,26,6); ctx.fill();
+    ctx.fillStyle='#455A64';
+    roundRect(-18,-34,40,7,4); ctx.fill();
+    // 潜望镜
+    ctx.fillStyle='#546E7A';
+    ctx.fillRect(-3,-48,3,16);
+    ctx.fillStyle='#B0BEC5';
+    ctx.beginPath(); ctx.arc(-2,-50,4,0,6.28); ctx.fill();
+    // 通气管
+    ctx.fillStyle='#546E7A';
+    ctx.fillRect(8,-44,3,12);
+    // 眼睛（舷窗）
+    ctx.fillStyle='#FFF';
+    ctx.beginPath(); ctx.arc(-14,-2,6,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(14,-2,6,0,6.28); ctx.fill();
+    ctx.globalAlpha=blink;
+    ctx.fillStyle='#222';
+    ctx.beginPath(); ctx.arc(-14,-2,3,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(14,-2,3,0,6.28); ctx.fill();
+    ctx.globalAlpha=1;
+  } else {
+    // ===== 写实驱逐舰 / 巡洋舰 =====
+    const s = d.type==='cruiser'?1.15:0.92;
+    ctx.scale(s,s);
+    // 船体（前倾舰艏在左，方艉在右）
+    const hullG = ctx.createLinearGradient(0,-10,0,32);
+    hullG.addColorStop(0,'#455A64'); hullG.addColorStop(0.6,'#37474F'); hullG.addColorStop(1,'#1C313A');
+    ctx.fillStyle = hullG;
+    ctx.beginPath();
+    ctx.moveTo(-78, 8);            // 舰艏左上
+    ctx.lineTo(-88, 16);           // 前倾舰艏
+    ctx.lineTo(-88, 32);           // 艏底
+    ctx.lineTo(78, 32);            // 艉底
+    ctx.lineTo(82, 16);            // 方艉
+    ctx.lineTo(78, 8);             // 艉左上
+    ctx.closePath(); ctx.fill();
+    // 水线
+    ctx.strokeStyle='#1C313A'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-86,18); ctx.lineTo(80,18); ctx.stroke();
+    // 舷号
+    ctx.fillStyle='#FFEB3B';
+    ctx.font='bold 11px "Arial Black"'; ctx.textAlign='center';
+    ctx.fillText('DDG-51', 0, 27);
+
+    // 主甲板
+    ctx.fillStyle='#2C3940';
+    ctx.beginPath();
+    ctx.moveTo(-74,8); ctx.lineTo(74,8); ctx.lineTo(70,-4); ctx.lineTo(-70,-4); ctx.closePath(); ctx.fill();
+    // 艏楼甲板（前甲板升高）
+    ctx.fillStyle='#37474F';
+    ctx.beginPath();
+    ctx.moveTo(-74,-4); ctx.lineTo(-30,-4); ctx.lineTo(-30,-10); ctx.lineTo(-70,-10); ctx.closePath(); ctx.fill();
+
+    // 前主炮炮塔（单管，朝前）
+    ctx.fillStyle='#263238';
+    roundRect(-62,-20,18,14,3); ctx.fill();
+    ctx.fillRect(-72,-16,16,4);
+    // 炮塔上方雷达
+    ctx.fillStyle='#37474F';
+    ctx.beginPath(); ctx.arc(-53,-20,4,0,6.28); ctx.fill();
+
+    // 前垂发系统（VLS 方格阵列）
+    ctx.fillStyle='#1C313A';
+    roundRect(-44,-12,26,12,2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.2)'; ctx.lineWidth=1;
+    for(let i=0;i<4;i++){
+      ctx.beginPath(); ctx.moveTo(-44+i*6.5,-12); ctx.lineTo(-44+i*6.5,0); ctx.stroke();
+    }
+
+    // 舰桥 / 上层建筑
+    const supG = ctx.createLinearGradient(0,-46,0,-10);
+    supG.addColorStop(0,'#546E7A'); supG.addColorStop(1,'#37474F');
+    ctx.fillStyle = supG;
+    roundRect(-18,-46,40,36,4); ctx.fill();
+    // 驾驶台玻璃窗
+    ctx.fillStyle='#4FC3F7';
+    roundRect(-14,-42,32,10,2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1;
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(-14+i*6.4,-42); ctx.lineTo(-14+i*6.4,-32); ctx.stroke(); }
+    // 舰桥侧面小窗（眼睛，保留一点可爱）
+    ctx.fillStyle='#FFF';
+    ctx.beginPath(); ctx.arc(-26,-22,5,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(26,-22,5,0,6.28); ctx.fill();
+    ctx.globalAlpha=blink;
+    ctx.fillStyle='#222';
+    ctx.beginPath(); ctx.arc(-26,-22,2.5,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(26,-22,2.5,0,6.28); ctx.fill();
+    ctx.globalAlpha=1;
+
+    // 主桅杆（前桅）
+    ctx.fillStyle='#455A64';
+    ctx.fillRect(-3,-66,4,22);
+    // 旋转雷达
+    ctx.strokeStyle='#CFD8DC'; ctx.lineWidth=3; ctx.lineCap='round';
+    ctx.save(); ctx.translate(-1,-66); ctx.rotate(tGlobal*1.6);
+    ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(12,0); ctx.stroke();
+    ctx.restore();
+    // 雷达球
+    ctx.fillStyle='#B0BEC5';
+    ctx.beginPath(); ctx.arc(6,-62,4,0,6.28); ctx.fill();
+
+    // 烟囱
+    ctx.fillStyle='#263238';
+    roundRect(16,-36,18,24,3); ctx.fill();
+    // 烟囱顶
+    ctx.fillStyle='#37474F';
+    ctx.fillRect(18,-40,14,5);
+    // 黑烟
+    ctx.fillStyle='rgba(120,120,120,0.4)';
+    for(let i=0;i<3;i++){
+      const sy = -40 - i*13 - Math.sin(tGlobal*2+i)*2;
+      ctx.beginPath(); ctx.arc(25, sy, 6+i*4, 0, 6.28); ctx.fill();
+    }
+
+    // 后桅
+    ctx.fillStyle='#455A64';
+    ctx.fillRect(32,-30,3,16);
+    ctx.strokeStyle='#CFD8DC'; ctx.lineWidth=2;
+    ctx.save(); ctx.translate(33,-30); ctx.rotate(-tGlobal*1.2);
+    ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(8,0); ctx.stroke(); ctx.restore();
+
+    // 鱼雷发射管（两舷）
+    ctx.fillStyle='#37474F';
+    roundRect(-10,2,24,8,2); ctx.fill();
+
+    // 后主炮炮塔
+    ctx.fillStyle='#263238';
+    roundRect(44,-16,16,12,3); ctx.fill();
+    ctx.fillRect(56,-13,12,3);
+
+    // 直升机甲板（艉部）
+    ctx.fillStyle='#1C313A';
+    roundRect(54,-8,22,16,3); ctx.fill();
+    ctx.strokeStyle='rgba(255,235,59,0.5)'; ctx.lineWidth=1;
+    ctx.strokeRect(56,-6,18,12);
+    // 艉部小直升机
+    ctx.fillStyle='#78909C';
+    ctx.beginPath(); ctx.arc(65,-1,3,0,6.28); ctx.fill();
+    ctx.strokeStyle='#90A4AE'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(59,-1); ctx.lineTo(71,-1); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ================== 主循环 ==================
+let last = performance.now();
+function loop(now){
+  const dt = Math.min((now-last)/1000,0.05); last=now; tGlobal+=dt;
+  if(hintA>0.02 && score>0) hintA=Math.max(0,hintA-dt*0.4);
+
+  carrier.sway += dt*1.5;
+
+  // 驱逐舰移动
+  for(const d of destroyers){
+    d.x -= d.vx*dt;
+    d.bob += dt*2; d.blink += dt*1.2;
+    if(d.x < -140) d.dead = true;
+  }
+  destroyers = destroyers.filter(d=>!d.dead);
+  ensureEnemies();
+
+  // 飞机（完整生命周期：起飞→攻击→返航→降落）
+  for(const p of planes) updatePlane(p, dt);
+  planes = planes.filter(p=>!p.dead);
+
+  // 导弹（追踪敌舰）
+  updateMissiles(dt);
+
+  // 粒子
+  for(const p of parts){
+    p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt;
+  }
+  parts = parts.filter(p=>p.t<p.life);
+
+  // 彩带
+  for(const c of confetti){
+    c.t+=dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.a+=c.va*dt; c.vy+=40*dt;
+  }
+  confetti = confetti.filter(c=>c.t<c.life && c.y<H+40);
+
+  for(const q of pops){ q.t+=dt; }
+  pops = pops.filter(q=>q.t<q.life);
+
+  // ===== 绘制 =====
+  drawBG();
+  drawGulls();
+  for(const d of destroyers) drawDestroyer(d);
+  drawCarrier();
+  for(const p of planes) drawPlane(p);
+  for(const m of missiles) drawMissile(m);
+  // 粒子
+  for(const p of parts){
+    ctx.globalAlpha = 1 - p.t/p.life;
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.28); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // 彩带
+  for(const c of confetti){
+    ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.a);
+    ctx.globalAlpha=Math.min(1,(c.life-c.t));
+    ctx.fillStyle=c.c; ctx.fillRect(-c.r/2,-c.r/2,c.r,c.r*1.6);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  // 飘字
+  for(const q of pops){
+    const a = q.t<0.2? q.t/0.2 : (q.t>q.life-0.4? (q.life-q.t)/0.4 : 1);
+    ctx.globalAlpha=Math.max(0,a);
+    ctx.font='bold 42px "Comic Sans MS","Microsoft YaHei"';
+    ctx.textAlign='center';
+    ctx.lineWidth=8; ctx.strokeStyle='#FFF';
+    ctx.strokeText(q.txt, q.x, q.y - q.t*30);
+    ctx.fillStyle=q.c; ctx.fillText(q.txt, q.x, q.y - q.t*30);
+  }
+  ctx.globalAlpha=1;
+
+  // HUD
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  roundRect(16,16,220,64,32); ctx.fill();
+  ctx.fillStyle='#1565C0';
+  ctx.font='bold 38px "Comic Sans MS","Microsoft YaHei"';
+  ctx.textBaseline='middle'; ctx.textAlign='left';
+  ctx.fillText('🚢 '+score, 36, 50);
+
+  // 操作提示
+  if(hintA>0.02){
+    ctx.globalAlpha=hintA;
+    ctx.fillStyle='rgba(255,255,255,0.92)';
+    roundRect(W/2-160, H-90, 320, 64, 32); ctx.fill();
+    ctx.fillStyle='#1565C0';
+    ctx.font='bold 28px "Comic Sans MS","Microsoft YaHei"';
+    ctx.textAlign='center';
+    ctx.fillText('✈️ 点一点，放飞战斗机！', W/2, H-58);
+    ctx.globalAlpha=1;
+  }
+
+  requestAnimationFrame(loop);
+}
+// 航母位置
+function setCarrierPos(){ carrier.x = PORTRAIT ? 235 : W*0.22; carrier.y = H*0.72; }
+setCarrierPos();
+viewReady = true;
+window.addEventListener('resize', setCarrierPos);
+// 初始化停机位占用状态
+parkUsed = PARK_SPOTS.map(()=>false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

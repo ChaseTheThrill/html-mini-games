@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chase the Thrill · Games — 即点即玩的 HTML5 小游戏合集</title>
+<meta name="description" content="A collection of lightweight, standalone HTML5 mini games. No installation required, just play! 全部为单文件原生 HTML + CSS + JavaScript，打开即玩。">
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#121a33; --card:#161f3d; --line:rgba(255,255,255,.09);
+    --txt:#eef2ff; --sub:#a9b3d1; --acc:#ffd166; --acc2:#4cc9f0; --ok:#06d6a0;
+    --r:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1000px 600px at 12% -8%, rgba(76,201,240,.20), transparent 60%),
+      radial-gradient(900px 600px at 88% 4%, rgba(255,209,102,.16), transparent 60%),
+      var(--bg);
+    color:var(--txt); min-height:100vh; line-height:1.6;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+    background:rgba(11,16,32,.72);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:14px;height:60px}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:15px}
+  .logo span{color:var(--acc)}
+  .nav .sp{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+    border:1px solid var(--line);font-size:13.5px;font-weight:600;transition:.2s}
+  .btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.28)}
+  .btn-primary{background:linear-gradient(135deg,var(--acc),#ff9f68);color:#20160a;border:none}
+  .btn-ghost{background:rgba(255,255,255,.05)}
+
+  .hero{padding:64px 0 34px;text-align:center}
+  .kicker{display:inline-block;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;
+    color:var(--acc2);border:1px solid rgba(76,201,240,.35);border-radius:999px;padding:5px 14px;margin-bottom:20px}
+  h1{font-size:clamp(34px,6.4vw,62px);line-height:1.12;font-weight:900;letter-spacing:-1px}
+  h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{margin:16px auto 0;max-width:640px;color:var(--sub);font-size:16px}
+  .badges{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .tag{font-size:12px;color:var(--sub);background:rgba(255,255,255,.06);
+    border:1px solid var(--line);padding:5px 12px;border-radius:999px}
+
+  .filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:38px 0 26px}
+  .chip{cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);
+    padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:.18s}
+  .chip:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .chip.on{color:#20160a;background:linear-gradient(135deg,var(--acc),#ff9f68);border-color:transparent}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:18px;padding-bottom:56px}
+  .card{position:relative;display:flex;flex-direction:column;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:.22s}
+  .card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.26);
+    box-shadow:0 18px 40px rgba(0,0,0,.42)}
+  .cover{height:132px;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative}
+  .cover::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 120%,rgba(255,255,255,.28),transparent 62%)}
+  .c1{background:linear-gradient(135deg,#4361ee,#4cc9f0)}
+  .c2{background:linear-gradient(135deg,#f72585,#ff8fa3)}
+  .c3{background:linear-gradient(135deg,#7209b7,#b5179e)}
+  .c4{background:linear-gradient(135deg,#0096c7,#06d6a0)}
+  .c5{background:linear-gradient(135deg,#ff9e00,#ff5400)}
+  .c6{background:linear-gradient(135deg,#3a0ca3,#4361ee)}
+  .c7{background:linear-gradient(135deg,#2dc653,#8ac926)}
+  .c8{background:linear-gradient(135deg,#ef476f,#ffd166)}
+  .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;flex:1}
+  .ttl{font-size:18px;font-weight:800}
+  .en{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc2);font-weight:700}
+  .desc{font-size:13.5px;color:var(--sub);flex:1}
+  .meta{display:flex;gap:6px;flex-wrap:wrap}
+  .mini{font-size:11.5px;color:var(--sub);background:rgba(255,255,255,.06);
+    border:1px solid var(--line);padding:3px 9px;border-radius:999px}
+  .acts{display:flex;gap:8px;margin-top:6px}
+  .play{flex:1;text-align:center;padding:10px;border-radius:12px;font-size:14px;font-weight:800;
+    background:linear-gradient(135deg,var(--acc),#ff9f68);color:#20160a}
+  .src{width:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;
+    border:1px solid var(--line);font-size:15px;color:var(--sub);background:rgba(255,255,255,.04)}
+  .src:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+
+  section.about{border-top:1px solid var(--line);padding:44px 0}
+  .about h2{font-size:22px;margin-bottom:14px}
+  .about p{color:var(--sub);font-size:14.5px;max-width:760px}
+  .about code{background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;font-size:13px;color:var(--acc)}
+
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;color:var(--sub);font-size:13px}
+  footer a{color:var(--acc2)}
+  @media (max-width:520px){ .hero{padding:44px 0 22px} .cover{height:112px;font-size:46px} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo">Chase the Thrill <span>·</span> Games</div>
+    <div class="sp"></div>
+    <a class="btn btn-ghost" href="https://github.com/ChaseTheThrill/html-mini-games" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="kicker">Open Source Game Lab</div>
+    <h1>Small Games. <em>Big Fun.</em></h1>
+    <p class="lead">即点即玩 · 无需安装 · 开源免费。全部游戏都是单文件原生 HTML5 作品，为小朋友和大小孩准备的轻松小实验。</p>
+    <div class="badges">
+      <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span>
+      <span class="tag">Canvas</span><span class="tag">Web Audio</span><span class="tag">零依赖 · 无外部素材</span>
+      <span class="tag">8 款游戏</span>
+    </div>
+  </section>
+
+  <div class="filters" id="filters">
+    <div class="chip on" data-f="all">全部</div>
+    <div class="chip" data-f="shoot">射击对战</div>
+    <div class="chip" data-f="explore">探索冒险</div>
+    <div class="chip" data-f="learn">益智启蒙</div>
+    <div class="chip" data-f="relax">休闲治愈</div>
+  </div>
+
+  <section class="grid" id="grid">
+
+    <article class="card" data-c="shoot">
+      <div class="cover c1">🎯</div>
+      <div class="body">
+        <div class="en">Cannon vs Plane</div>
+        <div class="ttl">大炮打飞机</div>
+        <p class="desc">点哪里都开炮，大炮自动瞄准最近的飞机，收集星星换取欢呼。</p>
+        <div class="meta"><span class="mini">点击操作</span><span class="mini">自动瞄准</span><span class="mini">低龄友好</span></div>
+        <div class="acts">
+          <a class="play" href="games/cannon-vs-plane.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/cannon-vs-plane.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="shoot">
+      <div class="cover c2">✈️</div>
+      <div class="body">
+        <div class="en">Plane vs Tank</div>
+        <div class="ttl">飞机打坦克</div>
+        <p class="desc">小飞机在天空自动飘动，点一下发射子弹并追踪最近的坦克，每 5 辆有彩带庆祝。</p>
+        <div class="meta"><span class="mini">点击射击</span><span class="mini">粒子爆炸</span></div>
+        <div class="acts">
+          <a class="play" href="games/plane-vs-tank.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/plane-vs-tank.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="shoot">
+      <div class="cover c3">🤖</div>
+      <div class="body">
+        <div class="en">Robot vs Monster</div>
+        <div class="ttl">机器人打怪兽</div>
+        <p class="desc">操控机器人发射能量弹，击退一波波来袭怪兽；被打败会有可爱的阵亡动画，点一下重开。</p>
+        <div class="meta"><span class="mini">能量弹</span><span class="mini">合成音效</span><span class="mini">波次挑战</span></div>
+        <div class="acts">
+          <a class="play" href="games/robot-vs-monster.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/robot-vs-monster.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="shoot">
+      <div class="cover c4">🚢</div>
+      <div class="body">
+        <div class="en">Carrier Battle</div>
+        <div class="ttl">航母大战驱逐舰</div>
+        <p class="desc">点击甲板放飞战斗机，战机沿弹射器加速升空、盘旋搜索，自动攻击敌方驱逐舰。</p>
+        <div class="meta"><span class="mini">舰载机起飞</span><span class="mini">停机位管理</span><span class="mini">海浪场景</span></div>
+        <div class="acts">
+          <a class="play" href="games/carrier-battle.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/carrier-battle.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="shoot">
+      <div class="cover c5">🚀</div>
+      <div class="body">
+        <div class="en">Rocket vs Aliens</div>
+        <div class="ttl">火箭打外星人</div>
+        <p class="desc">火箭与小黄人盟友联手，自动追踪章鱼、独眼、蘑菇等多种外星人，深空背景不断滚动。</p>
+        <div class="meta"><span class="mini">多种敌人</span><span class="mini">盟友助战</span><span class="mini">横版射击</span></div>
+        <div class="acts">
+          <a class="play" href="games/rocket-vs-aliens.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/rocket-vs-aliens.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="explore">
+      <div class="cover c6">🌙</div>
+      <div class="body">
+        <div class="en">Rocket to the Moon</div>
+        <div class="ttl">小火箭上月球</div>
+        <p class="desc">点击助推升空，一路收集星星穿越大气层，登陆月球表面后再安全飞回家。</p>
+        <div class="meta"><span class="mini">飞行探索</span><span class="mini">收集星星</span><span class="mini">场景切换</span></div>
+        <div class="acts">
+          <a class="play" href="games/rocket-to-moon.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/rocket-to-moon.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="learn">
+      <div class="cover c7">🔢</div>
+      <div class="body">
+        <div class="en">Number Magic Orchard</div>
+        <div class="ttl">数字魔法果园</div>
+        <p class="desc">0~10 数字启蒙，每个数字有专属颜色和水果，配中文语音朗读，逐个蹦出来一起数数。</p>
+        <div class="meta"><span class="mini">中文语音</span><span class="mini">数字认知</span><span class="mini">通关庆祝</span></div>
+        <div class="acts">
+          <a class="play" href="games/number-orchard.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/number-orchard.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-c="relax">
+      <div class="cover c8">🎆</div>
+      <div class="body">
+        <div class="en">Tap Fireworks Show</div>
+        <div class="ttl">点点烟花秀</div>
+        <p class="desc">随手一点就绽放烟花，五角星、花瓣、半圆等多种造型与配色，连发还有惊喜鼓励语。</p>
+        <div class="meta"><span class="mini">解压治愈</span><span class="mini">多种烟花</span><span class="mini">城市夜景</span></div>
+        <div class="acts">
+          <a class="play" href="games/fireworks-show.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/fireworks-show.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="about">
+    <h2>关于这个游戏实验室</h2>
+    <p>
+      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，图形全部用 Canvas 绘制，音效用 Web Audio 实时合成，因此整个仓库不到 250 KB。
+      想新增一款游戏，只要把 HTML 放进 <code>games/</code> 目录，再在本页加一张卡片即可，推送到 <code>main</code> 分支后 GitHub Pages 会自动更新。
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Made for fun · Open Source · <a href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+    &nbsp;|&nbsp; © 2026 Chase the Thrill
+  </div>
+</footer>
+
+<script>
+  const chips = document.querySelectorAll('.chip');
+  const cards = document.querySelectorAll('.card');
+  chips.forEach(c => c.addEventListener('click', () => {
+    chips.forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    const f = c.dataset.f;
+    cards.forEach(card => { card.style.display = (f === 'all' || card.dataset.c === f) ? '' : 'none'; });
+  }));
+</script>
+</body>
+</html>

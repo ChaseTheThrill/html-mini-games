@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>火箭打外星人 🚀👽</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#1a1a3e;
+    font-family:"Comic Sans MS","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
+  #c { display:block; width:100vw; height:100vh; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// ================== 基础 ==================
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+function resize(){
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[(Math.random()*a.length)|0];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+// ================== 音效 ==================
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(f0, f1, dur, type, vol, delay){
+  const ac = audio(); if(!ac) return;
+  const t = ac.currentTime + (delay||0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1,1), t+dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function noise(dur, vol, freq, delay){
+  const ac = audio(); if(!ac) return;
+  const t = ac.currentTime + (delay||0);
+  const n = ac.sampleRate * dur, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq;
+  const g = ac.createGain(); g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  s.connect(f); f.connect(g); g.connect(ac.destination);
+  s.start(t);
+}
+const sfx = {
+  shoot(){ tone(900, 180, 0.2, 'sawtooth', 0.22); noise(0.1, 0.2, 1400); },
+  boom(){ noise(0.5, 0.85, 600); tone(200, 40, 0.5, 'sine', 0.55); },
+  jingle(){ [523,659,784,1047].forEach((f,i)=>tone(f, f, 0.18, 'triangle', 0.32, i*0.085)); },
+  fanfare(){ [523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f, f, 0.22, 'triangle', 0.36, i*0.11)); },
+  pop(){ noise(0.12, 0.2, 1600); tone(500, 900, 0.12, 'sine', 0.18); },
+  cheer(){ [659,784,988,1319].forEach((f,i)=>tone(f, f, 0.16, 'triangle', 0.3, i*0.06)); }
+};
+
+// ================== 工具 ==================
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  let r=(n>>16)+amt, g=((n>>8)&255)+amt, b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return `rgb(${r},${g},${b})`;
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function star5(x,y,r){
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a = -Math.PI/2 + i*Math.PI/5, rr = i%2? r*0.45 : r;
+    ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rr, y+Math.sin(a)*rr);
+  }
+  ctx.closePath();
+}
+
+// ================== 游戏状态 ==================
+const colors = ['#FF5252','#FFB300','#FFEB3B','#4CAF50','#29B6F6','#AB47BC','#FF7043','#26C6DA','#EC407A','#7E57C2'];
+const alienColors = ['#66BB6A','#26C6DA','#AB47BC','#FF7043','#EC407A','#29B6F6','#FF8A65','#81C784'];
+
+let aliens = [], bullets = [], parts = [], pops = [], confetti = [], stars = [], meteors = [], minions = [];
+let score = 0, tGlobal = 0, flash = 0, cheer = 0, earthRot = 0, minionCd = 0;
+const scrollSpeed = 35; // 背景向左滚动速度，营造火箭前进感
+
+// 玩家火箭（竖版，尖头朝上）
+const rocket = { x:0, y:0, bob:0, flame:0, sway:0 };
+
+// 背景星星（会向左滚动）
+function addStar(){
+  stars.push({ x:rand(0,W), y:rand(0,H), r:rand(1,2.6), tw:rand(0,6.28), sp:rand(1,3), layer: Math.random()<0.3?2:1 });
+}
+for(let i=0;i<100;i++) addStar();
+
+// 外星人生成
+function spawnAlien(){
+  const side = Math.random();
+  let x, y, vx, vy;
+  if(side < 0.55){ // 从右侧飞入（前方）
+    x = W+90; y = rand(60, H*0.6);
+    vx = rand(-70, -35); vy = rand(-20, 25);
+  } else if(side < 0.8){ // 从上方
+    x = rand(W*0.35, W-60); y = -80;
+    vx = rand(-30, 30); vy = rand(30, 60);
+  } else { // 从右下
+    x = W+80; y = rand(H*0.3, H*0.6);
+    vx = rand(-60, -30); vy = rand(-10, 20);
+  }
+  // 4种敌人类型：0章鱼 1独眼 2蘑菇 3果冻方块（小黄人改为盟友）
+  const type = Math.floor(Math.random()*4);
+  const c = pick(alienColors);
+  aliens.push({
+    x, y, vx, vy, s: rand(0.9, 1.5), c,
+    wob: rand(0,6.28), blink: rand(0,3),
+    tent: 0, dead: false, type
+  });
+}
+function ensureAliens(){ while(aliens.length < 5) spawnAlien(); }
+ensureAliens();
+
+// 粒子爆炸
+function burst(x, y, c, n, big){
+  for(let i=0;i<n;i++){
+    const a = rand(0,6.28), sp = rand(80, big?380:240);
+    parts.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 60, r:rand(4, big?16:10),
+      c: Math.random()<0.5?c:pick(colors), life:rand(0.5,1.2), t:0, star:Math.random()<0.35 });
+  }
+  parts.push({ ring:true, x, y, r:12, c:'#FFFFFF', life:0.45, t:0 });
+}
+function popText(x, y, txt, c){ pops.push({x, y, txt, c, t:0, life:1.1}); }
+
+// 发射（自动追踪最近外星人）
+function shoot(){
+  audio();
+  sfx.shoot();
+  let best=null, bd=1e9;
+  for(const al of aliens){
+    if(al.dead) continue;
+    const d = (al.x-rocket.x)**2 + (al.y-rocket.y)**2;
+    if(d<bd){ bd=d; best=al; }
+  }
+  const ang = best ? Math.atan2(best.y-rocket.y, best.x-rocket.x) : 0;
+  const sp = 700;
+  bullets.push({
+    x: rocket.x+30, y: rocket.y-30,
+    vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp,
+    r: 11, t:0, target: best, trail:[]
+  });
+  flash = 1;
+  burst(rocket.x+35, rocket.y-35, '#FF7043', 8, false);
+}
+
+// 击中外星人
+function hitAlien(al){
+  al.dead = true;
+  sfx.boom(); sfx.jingle();
+  burst(al.x, al.y, al.c, 34, true);
+  burst(al.x, al.y, '#FFEB3B', 14, true);
+  score++;
+  cheer = 1; // 小朋友欢呼
+  sfx.cheer();
+  popText(al.x, al.y-50, '⭐ +1', pick(['#FF4081','#FF6F00','#304FFE','#00C853']));
+  if(score % 10 === 0){
+    sfx.fanfare();
+    popText(W/2, H*0.32, '太棒啦！🎉', '#FF4081');
+    for(let i=0;i<100;i++) confetti.push({
+      x:rand(0,W), y:rand(-220,-10), vx:rand(-50,50), vy:rand(140,340),
+      r:rand(5,12), c:pick(colors), a:rand(0,6.28), va:rand(-6,6), life:rand(3,5.5), t:0
+    });
+  }
+}
+
+// 流星
+function spawnMeteor(){
+  meteors.push({ x:rand(0,W+100), y:-20, vx:rand(120,220), vy:rand(200,360), life:2, t:0 });
+}
+
+// 小黄人盟友（外星人多时出现帮忙）
+function spawnMinion(){
+  const side = Math.random()<0.5 ? -1 : 1;
+  minions.push({
+    x: rocket.x + side*70, y: rocket.y + 40,
+    tx: rocket.x + side*70, ty: rocket.y + 40,
+    bob: rand(0,6.28), blink: rand(0,3),
+    cd: rand(0.5,1.2), side,
+    leave: false, t: 0
+  });
+}
+function minionShoot(mn){
+  let best=null, bd=1e9;
+  for(const al of aliens){
+    if(al.dead) continue;
+    const d = (al.x-mn.x)**2 + (al.y-mn.y)**2;
+    if(d<bd){ bd=d; best=al; }
+  }
+  if(!best) return;
+  sfx.shoot();
+  const ang = Math.atan2(best.y-mn.y, best.x-mn.x);
+  const sp = 640;
+  bullets.push({
+    x: mn.x, y: mn.y-10,
+    vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp,
+    r: 9, t:0, target: best, trail:[], from:'minion'
+  });
+  burst(mn.x, mn.y-14, '#29B6F6', 5, false);
+}
+
+// ================== 输入 ==================
+function onTap(e){ e.preventDefault(); shoot(); }
+window.addEventListener('pointerdown', onTap, {passive:false});
+window.addEventListener('contextmenu', e=>e.preventDefault());
+
+// ================== 绘制 ==================
+function drawBG(){
+  // 深空渐变
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0D1B3E'); g.addColorStop(0.5,'#1A237E'); g.addColorStop(1,'#311B92');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // 星云光晕
+  const ng = ctx.createRadialGradient(W*0.5, H*0.3, 20, W*0.5, H*0.3, W*0.6);
+  ng.addColorStop(0,'rgba(171,71,188,0.22)'); ng.addColorStop(1,'rgba(171,71,188,0)');
+  ctx.fillStyle = ng; ctx.fillRect(0,0,W,H);
+  const ng2 = ctx.createRadialGradient(W*0.8, H*0.65, 20, W*0.8, H*0.65, W*0.4);
+  ng2.addColorStop(0,'rgba(41,182,246,0.18)'); ng2.addColorStop(1,'rgba(41,182,246,0)');
+  ctx.fillStyle = ng2; ctx.fillRect(0,0,W,H);
+
+  // 星星（向左滚动）
+  for(const s of stars){
+    const a = 0.5 + Math.sin(s.tw + tGlobal*s.sp)*0.5;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+    if(s.r > 2){
+      ctx.globalAlpha = a*0.4;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r*2.5, 0, 6.28); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 绘制地球 + 小朋友（在火箭尾巴下方，慢慢自转）
+function drawEarth(){
+  const ex = rocket.x;              // 地球中心 x = 火箭正下方
+  const er = Math.min(W*0.45, H*0.62);
+  const ey = H + er*0.58;           // 地球中心 y（大部分在屏幕外，露出顶部）
+  const cheerJump = cheer * 12;
+
+  // 地球本体（蓝色海洋）
+  const eg = ctx.createRadialGradient(ex-er*0.3, ey-er*0.3, er*0.2, ex, ey, er);
+  eg.addColorStop(0,'#4FC3F7'); eg.addColorStop(0.6,'#1E88E5'); eg.addColorStop(1,'#0D47A1');
+  ctx.fillStyle = eg;
+  ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.28); ctx.fill();
+
+  // 大陆（随地球自转）
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(earthRot);
+  ctx.fillStyle = '#66BB6A';
+  const continents = [
+    {x:er*0.0, y:-er*0.55, rx:er*0.28, ry:er*0.18, a:-0.2},
+    {x:er*0.5, y:-er*0.15, rx:er*0.2, ry:er*0.13, a:0.3},
+    {x:-er*0.45, y:-er*0.1, rx:er*0.18, ry:er*0.12, a:-0.3},
+    {x:er*0.2, y:er*0.35, rx:er*0.22, ry:er*0.14, a:0.1}
+  ];
+  for(const c of continents){
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, c.rx, c.ry, c.a, 0, 6.28); ctx.fill();
+  }
+  ctx.fillStyle = '#81C784';
+  for(const c of continents){
+    ctx.beginPath(); ctx.ellipse(c.x-c.rx*0.2, c.y-c.ry*0.2, c.rx*0.5, c.ry*0.4, c.a, 0, 6.28); ctx.fill();
+  }
+  ctx.restore();
+
+  // 地球大气层光晕
+  ctx.strokeStyle = 'rgba(129,212,250,0.55)'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(ex, ey, er+4, Math.PI*1.15, Math.PI*1.85); ctx.stroke();
+
+  // 小朋友站在地球顶部弧上（跟着地球一起转）
+  const kids = 6;
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(earthRot);
+  for(let i=0;i<kids;i++){
+    const t = i/(kids-1);
+    const ang = -Math.PI/2 + (t-0.5) * (Math.PI*0.7); // 顶部 -90° 附近分布
+    const gx = Math.cos(ang) * (er + 2);
+    const gy = Math.sin(ang) * (er + 2);
+    const nx = Math.cos(ang), ny = Math.sin(ang);
+    const isAdult = (i%3 === 0);
+    const kx = gx + nx*4;
+    const ky = gy - (isAdult?50:38) - cheerJump*(0.6+Math.random()*0.6);
+    drawPerson(kx, ky, nx, ny, isAdult, cheer, i);
+  }
+  ctx.restore();
+}
+
+// 画一个小朋友/大人（站在地球上，朝外）
+function drawPerson(x, y, nx, ny, isAdult, cheer, idx){
+  ctx.save();
+  ctx.translate(x, y);
+  // 旋转让人垂直于地球表面
+  ctx.rotate(Math.atan2(ny, nx) + Math.PI/2);
+
+  const scale = isAdult ? 1.15 : 0.8;
+  ctx.scale(scale, scale);
+
+  // 身体颜色（随机鲜艳衣服）
+  const shirtColors = ['#FF5252','#FFB300','#4CAF50','#29B6F6','#AB47BC','#FF7043','#EC407A'];
+  const shirt = shirtColors[idx % shirtColors.length];
+  const skin = '#FFCC80';
+
+  // 腿
+  ctx.strokeStyle = isAdult ? '#37474F' : '#1565C0';
+  ctx.lineWidth = 6; ctx.lineCap = 'round';
+  const legSwing = cheer > 0.3 ? Math.sin(tGlobal*20)*6 : 0;
+  ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-9+legSwing, 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(9-legSwing, 22); ctx.stroke();
+
+  // 身体（衣服）
+  ctx.fillStyle = shirt;
+  roundRect(-11, -22, 22, 28, 8); ctx.fill();
+  // 衣服高光
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  roundRect(-9, -20, 8, 18, 4); ctx.fill();
+
+  // 手臂（欢呼时举起）
+  ctx.strokeStyle = skin; ctx.lineWidth = 5;
+  const armUp = cheer * 1;
+  if(armUp > 0.3){
+    // 双手举起欢呼
+    ctx.beginPath(); ctx.moveTo(-10, -16); ctx.lineTo(-18, -38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -16); ctx.lineTo(18, -38); ctx.stroke();
+    // 小手
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(-18, -38, 4, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(18, -38, 4, 0, 6.28); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-10, -16); ctx.lineTo(-16, -2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -16); ctx.lineTo(16, -2); ctx.stroke();
+  }
+
+  // 头
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, -32, 12, 0, 6.28); ctx.fill();
+  // 头发
+  ctx.fillStyle = isAdult ? (idx%2? '#3E2723':'#5D4037') : '#6D4C41';
+  if(isAdult){
+    // 大人头发稍多
+    ctx.beginPath(); ctx.ellipse(0, -40, 13, 8, 0, 0, 6.28); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -38, 10, Math.PI, 0); ctx.fill();
+  }
+  // 眼睛
+  ctx.fillStyle = '#333';
+  if(cheer > 0.3){
+    // 欢呼时眯眼笑
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(-4, -32, 2.5, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4, -32, 2.5, 0, Math.PI); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-4, -32, 1.8, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -32, 1.8, 0, 6.28); ctx.fill();
+  }
+  // 嘴
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1.6; ctx.lineCap='round';
+  if(cheer > 0.3){
+    ctx.beginPath(); ctx.arc(0, -27, 3.5, 0, Math.PI); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -28, 2.5, 0.2, Math.PI-0.2); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// 绘制玩家火箭（竖版，尖头朝上，舷窗里有宇航员）
+function drawRocket(){
+  const r = rocket;
+  ctx.save();
+  ctx.translate(r.x, r.y + Math.sin(r.bob)*4 + Math.sin(r.sway)*2);
+  const s = 1.0;
+  ctx.scale(s, s);
+
+  // 喷焰（底部）
+  const fl = 34 + Math.sin(r.flame)*12 + Math.random()*7;
+  ctx.fillStyle = '#FF6F00';
+  ctx.beginPath();
+  ctx.moveTo(-18, 56); ctx.lineTo(0, 56+fl); ctx.lineTo(18, 56); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FFEB3B';
+  ctx.beginPath();
+  ctx.moveTo(-10, 56); ctx.lineTo(0, 56+fl*0.6); ctx.lineTo(10, 56); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FFF59D';
+  ctx.beginPath();
+  ctx.moveTo(-5, 56); ctx.lineTo(0, 56+fl*0.32); ctx.lineTo(5, 56); ctx.closePath(); ctx.fill();
+
+  // 尾翼
+  ctx.fillStyle = '#D32F2F';
+  ctx.beginPath(); ctx.moveTo(-42, 36); ctx.lineTo(-24, -6); ctx.lineTo(-24, 48); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(42, 36); ctx.lineTo(24, -6); ctx.lineTo(24, 48); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#EF5350';
+  ctx.beginPath(); ctx.moveTo(-36, 36); ctx.lineTo(-24, 0); ctx.lineTo(-24, 44); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(36, 36); ctx.lineTo(24, 0); ctx.lineTo(24, 44); ctx.closePath(); ctx.fill();
+
+  // 机身（白色）
+  ctx.fillStyle = '#FAFAFA';
+  roundRect(-24, -30, 48, 88, 22); ctx.fill();
+  // 红色条纹
+  ctx.fillStyle = '#E53935';
+  roundRect(-24, 10, 48, 18, 8); ctx.fill();
+  ctx.fillStyle = '#EF5350';
+  roundRect(-22, 13, 44, 6, 3); ctx.fill();
+  // 机身高光
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  roundRect(-19, -24, 12, 56, 6); ctx.fill();
+
+  // 尖头（红色尖锥）
+  ctx.fillStyle = '#E53935';
+  ctx.beginPath();
+  ctx.moveTo(-24, -30);
+  ctx.quadraticCurveTo(-12, -72, 0, -82);
+  ctx.quadraticCurveTo(12, -72, 24, -30);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#EF5350';
+  ctx.beginPath();
+  ctx.moveTo(-10, -30);
+  ctx.quadraticCurveTo(-5, -60, 0, -68);
+  ctx.quadraticCurveTo(5, -60, 10, -30);
+  ctx.closePath(); ctx.fill();
+
+  // 舷窗（圆形大窗）
+  ctx.fillStyle = '#37474F';
+  ctx.beginPath(); ctx.arc(0, -6, 19, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#81D4FA';
+  ctx.beginPath(); ctx.arc(0, -6, 16, 0, 6.28); ctx.fill();
+  // 舷窗里的宇航员（画成上半身小人，不像球）
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, -6, 15, 0, 6.28); ctx.clip();
+  // 航天服身体（白色，肩部可见）
+  ctx.fillStyle = '#ECEFF1';
+  roundRect(-13, 2, 26, 20, 8); ctx.fill();
+  ctx.fillStyle = '#CFD8DC';
+  roundRect(-13, 14, 26, 8, 4); ctx.fill();
+  // 航天服胸前控制面板
+  ctx.fillStyle = '#455A64';
+  roundRect(-5, 6, 10, 7, 2); ctx.fill();
+  ctx.fillStyle = '#FF5252'; ctx.beginPath(); ctx.arc(-2, 9, 1.2, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#4CAF50'; ctx.beginPath(); ctx.arc(2, 9, 1.2, 0, 6.28); ctx.fill();
+  // 头盔（白色，底部连着身体所以不是圆球）
+  ctx.fillStyle = '#FAFAFA';
+  ctx.beginPath(); ctx.arc(0, -8, 12, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#CFD8DC';
+  ctx.beginPath(); ctx.arc(0, -2, 12, 0.2, Math.PI-0.2); ctx.fill();
+  // 头盔颈圈
+  ctx.fillStyle = '#90A4AE';
+  roundRect(-10, 0, 20, 5, 2); ctx.fill();
+  // 面罩（透明蓝，能看到脸）
+  const visor = ctx.createLinearGradient(-10, -18, 10, 2);
+  visor.addColorStop(0,'rgba(38,50,56,0.85)'); visor.addColorStop(0.5,'rgba(129,212,250,0.5)'); visor.addColorStop(1,'rgba(26,35,126,0.7)');
+  ctx.fillStyle = visor;
+  ctx.beginPath(); ctx.ellipse(0, -9, 9, 10, 0, 0, 6.28); ctx.fill();
+  // 脸（透过面罩）
+  ctx.fillStyle = '#FFCC80';
+  ctx.beginPath(); ctx.arc(0, -8, 7, 0, 6.28); ctx.fill();
+  // 眼睛
+  ctx.fillStyle = '#333';
+  ctx.beginPath(); ctx.arc(-2.5, -9, 1.4, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.5, -9, 1.4, 0, 6.28); ctx.fill();
+  // 微笑
+  ctx.strokeStyle = '#6D4C41'; ctx.lineWidth = 1.2; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(0, -6, 2.5, 0.2, Math.PI-0.2); ctx.stroke();
+  // 面罩反光
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath(); ctx.ellipse(-4, -12, 2.5, 4, -0.4, 0, 6.28); ctx.fill();
+  // 头盔边框
+  ctx.strokeStyle = '#90A4AE'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, -8, 12, 0, 6.28); ctx.stroke();
+  ctx.restore();
+  // 舷窗外框高光
+  ctx.strokeStyle = '#546E7A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, -6, 19, 0, 6.28); ctx.stroke();
+
+  // 底部小窗口
+  ctx.fillStyle = '#FFEB3B';
+  ctx.beginPath(); ctx.arc(-12, 40, 5, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(12, 40, 5, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#FFF59D';
+  ctx.beginPath(); ctx.arc(-12, 40, 2.5, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(12, 40, 2.5, 0, 6.28); ctx.fill();
+
+  ctx.restore();
+}
+
+// 绘制外星人（多种怪异形状 + 小黄人）
+function drawAlien(al){
+  ctx.save();
+  ctx.translate(al.x, al.y);
+  const s = al.s;
+  ctx.scale(s, s);
+  const wob = Math.sin(al.wob)*3;
+  ctx.translate(0, wob);
+
+  const c = al.c;
+  const blink = (Math.sin(al.blink) > 0.97) ? 0.15 : 1;
+
+  if(al.type === 0){
+    // ===== 章鱼怪 =====
+    // 触手
+    ctx.strokeStyle = shade(c, -20); ctx.lineWidth = 10; ctx.lineCap='round';
+    for(let i=-3;i<=3;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*10, 18);
+      ctx.quadraticCurveTo(i*10+Math.sin(al.wob+i)*6, 38, i*10+Math.sin(al.wob+i+1)*8, 52);
+      ctx.stroke();
+    }
+    // 头部（圆）
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.28); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath(); ctx.ellipse(-10, -12, 12, 16, -0.4, 0, 6.28); ctx.fill();
+    // 两眼
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(-12, -4, 10, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, -4, 10, 0, 6.28); ctx.fill();
+    if(blink>0.5){
+      ctx.fillStyle = '#1A1A2E';
+      ctx.beginPath(); ctx.arc(-12, -4, 5, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(12, -4, 5, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath(); ctx.arc(-11, -5, 2, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(13, -5, 2, 0, 6.28); ctx.fill();
+    }
+    // 嘴
+    ctx.fillStyle = '#1A1A2E';
+    ctx.beginPath(); ctx.ellipse(0, 14, 8, 5, 0, 0, 6.28); ctx.fill();
+
+  } else if(al.type === 1){
+    // ===== 独眼怪 =====
+    // 身体（水滴/梨形）
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 32, 38, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath(); ctx.ellipse(-10, -8, 12, 18, -0.3, 0, 6.28); ctx.fill();
+    // 一只大眼
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(0, -4, 20, 0, 6.28); ctx.fill();
+    if(blink>0.5){
+      ctx.fillStyle = '#1A1A2E';
+      ctx.beginPath(); ctx.arc(2, -4, 11, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FF5252';
+      ctx.beginPath(); ctx.arc(2, -4, 6, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath(); ctx.arc(5, -7, 3, 0, 6.28); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#1A1A2E'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-16, -4); ctx.lineTo(16, -4); ctx.stroke();
+    }
+    // 触角（1根）
+    ctx.strokeStyle = shade(c,-20); ctx.lineWidth = 5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(0, -32); ctx.quadraticCurveTo(6, -48, 0, -56); ctx.stroke();
+    ctx.fillStyle = '#FF5252';
+    ctx.beginPath(); ctx.arc(0, -58, 7, 0, 6.28); ctx.fill();
+    // 小嘴
+    ctx.strokeStyle = '#1A1A2E'; ctx.lineWidth = 2.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(0, 22, 6, 0.2, Math.PI-0.2); ctx.stroke();
+
+  } else if(al.type === 2){
+    // ===== 蘑菇怪 =====
+    // 茎
+    ctx.fillStyle = '#FFF8E1';
+    roundRect(-14, 0, 28, 30, 10); ctx.fill();
+    // 蘑菇帽
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.ellipse(0, -4, 38, 28, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = shade(c, -20);
+    ctx.beginPath(); ctx.ellipse(0, -4, 38, 28, 0, 0, Math.PI); ctx.fill();
+    // 蘑菇斑点
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(-16, -14, 6, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, -18, 5, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -8, 4, 0, 6.28); ctx.fill();
+    // 脸（在茎上）
+    ctx.fillStyle = '#1A1A2E';
+    if(blink>0.5){
+      ctx.beginPath(); ctx.arc(-7, 14, 2.5, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(7, 14, 2.5, 0, 6.28); ctx.fill();
+    }
+    ctx.strokeStyle = '#1A1A2E'; ctx.lineWidth = 2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(0, 20, 4, 0.2, Math.PI-0.2); ctx.stroke();
+
+  } else if(al.type === 3){
+    // ===== 果冻方块怪 =====
+    // 方方软软的身体
+    ctx.fillStyle = c;
+    roundRect(-32, -28, 64, 56, 16); ctx.fill();
+    // 果冻高光
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    roundRect(-26, -22, 20, 16, 8); ctx.fill();
+    // 抖动效果（压扁拉伸）
+    // 两只眼
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(-11, -4, 9, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -4, 9, 0, 6.28); ctx.fill();
+    if(blink>0.5){
+      ctx.fillStyle = '#1A1A2E';
+      ctx.beginPath(); ctx.arc(-11, -3, 4.5, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(11, -3, 4.5, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath(); ctx.arc(-10, -4, 1.8, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(12, -4, 1.8, 0, 6.28); ctx.fill();
+    }
+    // 大嘴
+    ctx.fillStyle = '#1A1A2E';
+    roundRect(-12, 10, 24, 10, 5); ctx.fill();
+    ctx.fillStyle = '#FF5252';
+    roundRect(-8, 12, 16, 5, 2); ctx.fill();
+    // 小触角
+    ctx.strokeStyle = shade(c,-20); ctx.lineWidth = 4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-14, -28); ctx.lineTo(-18, -40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, -28); ctx.lineTo(18, -40); ctx.stroke();
+    ctx.fillStyle = '#FFEB3B';
+    ctx.beginPath(); ctx.arc(-18, -42, 4, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(18, -42, 4, 0, 6.28); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// 绘制小黄人盟友（复用小黄人造型）
+function drawMinion(mn){
+  ctx.save();
+  ctx.translate(mn.x, mn.y + Math.sin(mn.bob)*3);
+  const s = 0.85;
+  ctx.scale(s, s);
+  const blink = (Math.sin(mn.blink) > 0.97) ? 0.15 : 1;
+
+  // 身体（黄色胶囊）
+  ctx.fillStyle = '#FFD600';
+  roundRect(-22, -34, 44, 74, 22); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  roundRect(-16, -28, 12, 50, 6); ctx.fill();
+  // 蓝色背带裤
+  ctx.fillStyle = '#1976D2';
+  roundRect(-22, 6, 44, 34, 10); ctx.fill();
+  ctx.fillStyle = '#1976D2';
+  ctx.fillRect(-14, -10, 6, 20);
+  ctx.fillRect(8, -10, 6, 20);
+  ctx.fillStyle = '#0D47A1';
+  roundRect(-10, 14, 20, 14, 4); ctx.fill();
+  ctx.strokeStyle = '#FFD600'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 21, 4, 0, 6.28); ctx.stroke();
+  // 护目镜（双眼）
+  ctx.fillStyle = '#546E7A';
+  roundRect(-20, -22, 40, 24, 10); ctx.fill();
+  ctx.fillStyle = '#FFF';
+  ctx.beginPath(); ctx.arc(-10, -10, 11, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(10, -10, 11, 0, 6.28); ctx.fill();
+  if(blink>0.5){
+    ctx.fillStyle = '#6D4C41';
+    ctx.beginPath(); ctx.arc(-10, -10, 5, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -10, 5, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#1A1A2E';
+    ctx.beginPath(); ctx.arc(-10, -10, 2.5, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -10, 2.5, 0, 6.28); ctx.fill();
+  }
+  // 嘴
+  ctx.strokeStyle = '#1A1A2E'; ctx.lineWidth = 2.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(0, 2, 5, 0.1, Math.PI-0.1); ctx.stroke();
+  // 头发
+  ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2.5; ctx.lineCap='round';
+  for(let i=-2;i<=2;i++){
+    ctx.beginPath(); ctx.moveTo(i*5, -34); ctx.lineTo(i*5+2, -44); ctx.stroke();
+  }
+  // 小手
+  ctx.fillStyle = '#FFD600';
+  ctx.beginPath(); ctx.arc(-26, 16, 6, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(26, 16, 6, 0, 6.28); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawHUD(){
+  ctx.save();
+  // 星星计数
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  roundRect(16, 16, 200, 64, 32); ctx.fill();
+  ctx.fillStyle = '#FF6F00';
+  ctx.font = 'bold 38px "Comic Sans MS","Microsoft YaHei"';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⭐ ' + score, 36, 50);
+
+  // 操作提示
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  const tw = 260;
+  roundRect(W/2-tw/2, 16, tw, 64, 32); ctx.fill();
+  ctx.fillStyle = '#E53935';
+  ctx.font = 'bold 30px "Comic Sans MS","Microsoft YaHei"';
+  ctx.textAlign = 'center';
+  ctx.fillText('👉 点点发射！', W/2, 50);
+  ctx.textAlign = 'left';
+  ctx.restore();
+}
+
+// ================== 主循环 ==================
+let last = performance.now();
+function loop(now){
+  const dt = Math.min((now-last)/1000, 0.05); last = now;
+  tGlobal += dt;
+
+  // 火箭位置（屏幕左侧偏中，缓慢前移感）
+  rocket.x = W*0.24 + Math.sin(tGlobal*0.4)*8;
+  rocket.y = H*0.58 + Math.sin(tGlobal*0.7)*6;
+  rocket.bob += dt*2.5;
+  rocket.flame += dt*18;
+  rocket.sway += dt*3;
+  earthRot += dt * 0.12; // 地球慢慢自转
+  if(Math.random() < dt*0.6) sfx.pop();
+
+  // 背景星星向左滚动
+  for(const s of stars){
+    s.x -= scrollSpeed * (s.layer===2 ? 1.6 : 1) * dt;
+    if(s.x < -10){ s.x = W+10; s.y = rand(0,H); }
+  }
+
+  // 流星
+  if(Math.random() < dt*0.3) spawnMeteor();
+  for(const m of meteors){ m.t+=dt; m.x+=m.vx*dt; m.y+=m.vy*dt; }
+  meteors = meteors.filter(m=>m.t<m.life && m.y<H+60 && m.x<W+200);
+
+  // 外星人
+  for(const al of aliens){
+    al.x += al.vx*dt; al.y += al.vy*dt;
+    al.wob += dt*3; al.blink += dt*1.2;
+    // 边界反弹
+    if(al.x < W*0.3 && al.vx < 0) al.vx = Math.abs(al.vx);
+    if(al.x > W-60 && al.vx > 0) al.vx = -Math.abs(al.vx);
+    if(al.y > H*0.65 && al.vy > 0) al.vy = -Math.abs(al.vy)*0.6;
+    if(al.y < 50 && al.vy < 0) al.vy = Math.abs(al.vy);
+    if(!al.dead && al.x < -140) al.dead = true;
+  }
+  aliens = aliens.filter(a=>!a.dead);
+  ensureAliens();
+
+  // 小黄人盟友：外星人多时召唤，少时离开
+  minionCd -= dt;
+  const aliveAliens = aliens.filter(a=>!a.dead).length;
+  if(aliveAliens >= 5 && minions.length < 2 && minionCd <= 0){
+    spawnMinion();
+    minionCd = 2;
+  }
+  for(const mn of minions){
+    mn.bob += dt*3; mn.blink += dt*1.2; mn.t += dt;
+    // 跟随火箭
+    mn.tx = rocket.x + mn.side*70;
+    mn.ty = rocket.y + 45 + Math.sin(tGlobal*2+mn.side)*6;
+    mn.x += (mn.tx - mn.x) * Math.min(1, dt*3);
+    mn.y += (mn.ty - mn.y) * Math.min(1, dt*3);
+    // 外星人少了就离开
+    if(aliveAliens < 4) mn.leave = true;
+    if(mn.leave){ mn.y += 120*dt; } // 飞下去离开
+    // 自动射击
+    mn.cd -= dt;
+    if(mn.cd <= 0 && !mn.leave){
+      minionShoot(mn);
+      mn.cd = rand(0.8, 1.6);
+    }
+  }
+  minions = minions.filter(mn => !mn.leave || mn.y < H+100);
+
+  // 子弹（追踪）
+  for(const b of bullets){
+    b.t += dt;
+    if(b.target && !b.target.dead){
+      const ang = Math.atan2(b.target.y-b.y, b.target.x-b.x);
+      const cur = Math.atan2(b.vy, b.vx);
+      let da = ang - cur;
+      while(da>Math.PI) da-=6.283; while(da<-Math.PI) da+=6.283;
+      const turn = Math.min(dt*5, Math.abs(da)) * Math.sign(da);
+      const nAng = cur + turn;
+      const sp = Math.hypot(b.vx, b.vy);
+      b.vx = Math.cos(nAng)*sp; b.vy = Math.sin(nAng)*sp;
+    }
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    b.trail.push({x:b.x, y:b.y});
+    if(b.trail.length > 10) b.trail.shift();
+    for(const al of aliens){
+      if(al.dead) continue;
+      const dx=b.x-al.x, dy=b.y-al.y;
+      if(dx*dx+dy*dy < (52*al.s)**2){ hitAlien(al); b.t=99; break; }
+    }
+  }
+  bullets = bullets.filter(b => b.t<3.5 && b.x>-80 && b.x<W+80 && b.y>-80 && b.y<H+80);
+
+  // 粒子
+  for(const q of parts){
+    q.t += dt;
+    if(!q.ring){ q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=340*dt; }
+    else q.r += dt*500;
+  }
+  parts = parts.filter(q=>q.t<q.life);
+
+  // 飘字
+  for(const q of pops){ q.t+=dt; q.y-=42*dt; }
+  pops = pops.filter(q=>q.t<q.life);
+
+  // 彩带
+  for(const c of confetti){ c.t+=dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.a+=c.va*dt; c.vy += 25*dt; }
+  confetti = confetti.filter(c=>c.t<c.life && c.y<H+50);
+
+  // 欢呼衰减
+  cheer = Math.max(0, cheer - dt*1.8);
+  flash = Math.max(0, flash - dt*5);
+
+  // ---------- 绘制 ----------
+  ctx.clearRect(0,0,W,H);
+  drawBG();
+
+  // 地球（在火箭后面）
+  drawEarth();
+
+  // 流星
+  for(const m of meteors){
+    const a = 1 - m.t/m.life;
+    ctx.globalAlpha = a;
+    const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx*0.08, m.y - m.vy*0.08);
+    grad.addColorStop(0,'#FFF'); grad.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle = grad; ctx.lineWidth = 3; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx*0.08, m.y - m.vy*0.08); ctx.stroke();
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, 6.28); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 外星人
+  for(const al of aliens) drawAlien(al);
+
+  // 子弹（小火箭弹）—— 区分火箭子弹(红)和小黄人子弹(蓝)
+  for(const b of bullets){
+    const isMinion = b.from === 'minion';
+    const headColor = isMinion ? '#29B6F6' : '#E53935';
+    const dotColor = isMinion ? '#E1F5FE' : '#FFEB3B';
+    const trailColor = isMinion ? '#29B6F6' : '#FF7043';
+    for(let i=0;i<b.trail.length;i++){
+      const tt = b.trail[i];
+      const a = (i/b.trail.length)*0.6;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = trailColor;
+      ctx.beginPath(); ctx.arc(tt.x, tt.y, b.r*a*1.3, 0, 6.28); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const ang = Math.atan2(b.vy, b.vx);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang + Math.PI/2);
+    ctx.fillStyle = headColor;
+    ctx.beginPath(); ctx.moveTo(0, -b.r-4); ctx.lineTo(b.r, b.r); ctx.lineTo(-b.r, b.r); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = dotColor;
+    ctx.beginPath(); ctx.arc(0, 0, b.r*0.5, 0, 6.28); ctx.fill();
+    ctx.restore();
+  }
+
+  // 火箭
+  drawRocket();
+
+  // 小黄人盟友（在火箭旁边）
+  for(const mn of minions) drawMinion(mn);
+
+  // 粒子
+  for(const q of parts){
+    const a = 1 - q.t/q.life;
+    ctx.globalAlpha = Math.max(0,a);
+    if(q.ring){
+      ctx.strokeStyle = '#FFF'; ctx.lineWidth = 7*a;
+      ctx.beginPath(); ctx.arc(q.x,q.y,q.r,0,6.28); ctx.stroke();
+    } else if(q.star){
+      ctx.fillStyle = q.c; ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.t*7);
+      star5(0,0,q.r*1.5); ctx.fill(); ctx.restore();
+    } else {
+      ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x,q.y,q.r*a,0,6.28); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 飘字
+  for(const q of pops){
+    const a = 1 - q.t/q.life;
+    ctx.globalAlpha = Math.max(0,a);
+    ctx.font = 'bold 44px "Comic Sans MS","Microsoft YaHei"'; ctx.textAlign='center';
+    ctx.lineWidth = 7; ctx.strokeStyle = '#FFF';
+    ctx.strokeText(q.txt, q.x, q.y); ctx.fillStyle = q.c; ctx.fillText(q.txt, q.x, q.y);
+    ctx.textAlign='left'; ctx.globalAlpha = 1;
+  }
+
+  // 彩带
+  for(const c of confetti){
+    ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.a);
+    ctx.globalAlpha = Math.min(1,(c.life-c.t));
+    ctx.fillStyle = c.c;
+    ctx.fillRect(-c.r/2,-c.r/2,c.r,c.r*1.7);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  drawHUD();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
