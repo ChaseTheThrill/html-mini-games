@@ -68,6 +68,7 @@
   .c6{background:linear-gradient(135deg,#3a0ca3,#4361ee)}
   .c7{background:linear-gradient(135deg,#2dc653,#8ac926)}
   .c8{background:linear-gradient(135deg,#ef476f,#ffd166)}
+  .c9{background:linear-gradient(135deg,#0fa3b1,#b5e48c)}
   .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;flex:1}
   .ttl{font-size:18px;font-weight:800}
   .en{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc2);font-weight:700}
@@ -110,7 +111,7 @@
     <div class="badges">
       <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span>
       <span class="tag">Canvas</span><span class="tag">Web Audio</span><span class="tag">零依赖 · 无外部素材</span>
-      <span class="tag">8 款游戏</span>
+      <span class="tag">9 款游戏</span>
     </div>
   </section>
 
@@ -222,6 +223,20 @@
       </div>
     </article>
 
+    <article class="card" data-c="learn">
+      <div class="cover c9">🧮</div>
+      <div class="body">
+        <div class="en">Digits Tank Battle</div>
+        <div class="ttl">数字坦克大作战</div>
+        <p class="desc">认识 0~10：炮弹上带一个数字，用 ◀ ▶ 转动炮管瞄准对应的数字卡片再开炮，命中就爆炸庆祝并中文语音夸奖，点数字卡片还能自动瞄准。</p>
+        <div class="meta"><span class="mini">中文语音</span><span class="mini">数字认知</span><span class="mini">瞄准发射</span><span class="mini">计分星星</span></div>
+        <div class="acts">
+          <a class="play" href="games/digits-tank-battle.html">▶ 开始游戏</a>
+          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/digits-tank-battle.html" target="_blank" rel="noopener">&lt;/&gt;</a>
+        </div>
+      </div>
+    </article>
+
     <article class="card" data-c="relax">
       <div class="cover c8">🎆</div>
       <div class="body">
@@ -241,7 +256,7 @@
   <section class="about">
     <h2>关于这个游戏实验室</h2>
     <p>
-      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，图形全部用 Canvas 绘制，音效用 Web Audio 实时合成，因此整个仓库不到 250 KB。
+      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，图形用 Canvas 或纯 CSS 绘制，音效用 Web Audio 实时合成，启蒙类还带中文语音朗读，整个仓库不到 300 KB。
       想新增一款游戏，只要把 HTML 放进 <code>games/</code> 目录，再在本页加一张卡片即可，推送到 <code>main</code> 分支后 GitHub Pages 会自动更新。
     </p>
   </section>

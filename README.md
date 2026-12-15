@@ -17,6 +17,7 @@ A collection of lightweight, standalone HTML5 mini games. **No installation requ
 | 火箭打外星人 | Rocket vs Aliens | 射击对战 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/rocket-vs-aliens.html) |
 | 小火箭上月球 | Rocket to the Moon | 探索冒险 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/rocket-to-moon.html) |
 | 数字魔法果园 | Number Magic Orchard | 益智启蒙 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/number-orchard.html) |
+| 数字坦克大作战 | Digits Tank Battle | 益智启蒙 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/digits-tank-battle.html) |
 | 点点烟花秀 | Tap Fireworks Show | 休闲治愈 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/fireworks-show.html) |
 
 所有游戏均为「点哪里都有反应」的轻交互设计，手机与电脑浏览器都能直接玩。
@@ -29,6 +30,7 @@ html-mini-games/
 ├── games/              # 所有小游戏，每款一个独立 HTML 文件
 │   ├── cannon-vs-plane.html
 │   ├── carrier-battle.html
+│   ├── digits-tank-battle.html
 │   ├── fireworks-show.html
 │   ├── number-orchard.html
 │   ├── plane-vs-tank.html
@@ -44,8 +46,8 @@ html-mini-games/
 ## 新增一款游戏
 
 1. 把新的 HTML 文件放进 `games/` 目录（建议使用英文小写连字符命名，URL 更友好）。
-2. 在 `index.html` 的 `<section class="grid">` 里复制一张卡片，修改封面 emoji、标题、描述、`data-c` 分类和链接。
-3. 在上面的「游戏列表」表格补一行。
+2. 在 `index.html` 的 `<section class="grid">` 里复制一张卡片，修改封面 emoji（`cover cN` 渐变色可复用现有的 `c1`~`c9`，不够就在 `<style>` 里加一个）、标题、英文名、描述、`data-c` 分类（`shoot` / `explore` / `learn` / `relax`）和两处链接；顺带把首页顶部的「N 款游戏」数量改对。
+3. 在上面的「游戏列表」表格补一行，并更新「目录结构」树。
 4. 提交并推送：
 
 ```bash

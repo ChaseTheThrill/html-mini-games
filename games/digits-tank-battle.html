@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <title>🚀 数字坦克大作战 - 认识0-10</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 30%, #E8F5E9 60%, #A5D6A7 100%);
+      font-family: 'Comic Sans MS', 'Segoe UI', 'PingFang SC', sans-serif;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+    }
+
+    .game {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ===== 数字区域 ===== */
+    .number-zone {
+      flex: 0 0 auto;
+      position: relative;
+      z-index: 20;
+      padding: 12px 4px 8px;
+      background: rgba(255, 255, 255, 0.15);
+      margin-bottom: 15px;
+      border-radius: 0 0 20px 20px;
+    }
+
+    .number-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 2px;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 0 1px;
+      flex-wrap: nowrap;
+    }
+
+    .num-card {
+      position: relative;
+      width: 28px;
+      height: 34px;
+      border-radius: 30% 30% 40% 40%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      transition: all 0.25s;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+      border: 2px solid transparent;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    .num-0 {
+      background: linear-gradient(135deg, #FFD93D, #FF6B6B);
+    }
+
+    .num-1 {
+      background: linear-gradient(135deg, #FF6B6B, #EE5A24);
+    }
+
+    .num-2 {
+      background: linear-gradient(135deg, #FF8E53, #F093FB);
+    }
+
+    .num-3 {
+      background: linear-gradient(135deg, #E74C3C, #C0392B);
+    }
+
+    .num-4 {
+      background: linear-gradient(135deg, #F06292, #EC407A);
+    }
+
+    .num-5 {
+      background: linear-gradient(135deg, #4FC3F7, #29B6F6);
+    }
+
+    .num-6 {
+      background: linear-gradient(135deg, #FED766, #F9A825);
+    }
+
+    .num-7 {
+      background: linear-gradient(135deg, #7C4DFF, #651FFF);
+    }
+
+    .num-8 {
+      background: linear-gradient(135deg, #FF74A3, #FF4081);
+    }
+
+    .num-9 {
+      background: linear-gradient(135deg, #00C9A7, #00BFA5);
+    }
+
+    .num-10 {
+      background: linear-gradient(135deg, #FF6F91, #FF3D5C);
+    }
+
+    .num-card.aimed {
+      transform: scale(1.15);
+      border-color: #fff;
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.5), 0 6px 20px rgba(0, 0, 0, 0.2);
+      animation: aimPulse 0.8s ease-in-out infinite;
+    }
+
+    @keyframes aimPulse {
+
+      0%,
+      100% {
+        transform: scale(1.15);
+      }
+
+      50% {
+        transform: scale(1.22);
+      }
+    }
+
+    .num-card.hit-success {
+      animation: hitSuccess 0.6s ease-out forwards;
+    }
+
+    @keyframes hitSuccess {
+      0% {
+        transform: scale(1.3);
+      }
+
+      30% {
+        transform: scale(1.7);
+        box-shadow: 0 0 70px rgba(255, 215, 0, 0.8);
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+    }
+
+    .num-card.hit-fail {
+      animation: hitFail 0.5s ease-out;
+    }
+
+    @keyframes hitFail {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20% {
+        transform: translateX(-10px) rotate(-5deg);
+      }
+
+      40% {
+        transform: translateX(10px) rotate(5deg);
+      }
+
+      60% {
+        transform: translateX(-6px) rotate(-3deg);
+      }
+
+      80% {
+        transform: translateX(6px) rotate(3deg);
+      }
+    }
+
+    /* ===== 飞行区（瞄准线 + 炮弹飞行） ===== */
+    .flying-zone {
+      flex: 1;
+      position: relative;
+      z-index: 10;
+      min-height: 120px;
+      overflow: visible;
+      padding: 10px 0;
+    }
+
+    /* 瞄准线 canvas */
+    #aimCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ===== 底部：坦克区 ===== */
+    .tank-zone {
+      flex: 0 0 auto;
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 4px 4px;
+      height: 140px;
+    }
+
+    .tank-assembly {
+      position: relative;
+      width: 100px;
+      height: 100%;
+      margin: 0 auto;
+    }
+
+    .barrel-mount {
+      position: absolute;
+      bottom: 45%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      z-index: 5;
+    }
+
+    .cannon-barrel {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      transform-origin: center bottom;
+      width: 8px;
+      height: 50px;
+      background: linear-gradient(180deg, #7f8c8d, #95a5a6);
+      border-radius: 6px 6px 2px 2px;
+      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cannon-barrel::before {
+      content: '';
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70%;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 1px;
+    }
+
+    .cannon-barrel::after {
+      content: '';
+      position: absolute;
+      top: 55%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70%;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 1px;
+    }
+
+    .cannon-tip {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, #f0f0f0);
+      border: 3px solid #e74c3c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: #e74c3c;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+    }
+
+    .cannon-tip.loading {
+      animation: tipPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes tipPop {
+      0% {
+        transform: translate(-50%, -50%) scale(0);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.3);
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    .tank {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      height: 60%;
+    }
+
+    .tank-body {
+      position: absolute;
+      bottom: 8px;
+      left: 10%;
+      right: 10%;
+      height: 65%;
+      background: linear-gradient(180deg, #4a7c59 0%, #3d6b4e 50%, #2d5a3a 100%);
+      border-radius: 8px 8px 12px 12px;
+      box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.3),
+        inset 0 3px 6px rgba(255, 255, 255, 0.1),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.2);
+      border: 3px solid #2d5a3a;
+    }
+
+    .tank-body::before {
+      content: '★';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 20px;
+      color: #f1c40f;
+      text-shadow: 0 0 10px rgba(241, 196, 15, 0.6);
+    }
+
+    .tank-body::after {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 15%;
+      right: 15%;
+      height: 20%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+    }
+
+    .track {
+      position: absolute;
+      bottom: 0;
+      width: 22%;
+      height: 80%;
+      background: linear-gradient(90deg, #2d2d2d 0%, #1a1a1a 50%, #2d2d2d 100%);
+      border-radius: 4px;
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.4),
+        inset 0 2px 4px rgba(255, 255, 255, 0.05);
+    }
+
+    .track::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(0deg,
+          #3a3a3a 0px,
+          #3a3a3a 6px,
+          #252525 6px,
+          #252525 12px);
+      border-radius: 4px;
+    }
+
+    .track::after {
+      content: '';
+      position: absolute;
+      top: 5%;
+      left: 10%;
+      right: 10%;
+      bottom: 5%;
+      border: 2px solid rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+    }
+
+    .track-left {
+      left: 2%;
+    }
+
+    .track-right {
+      right: 2%;
+    }
+
+    .wheel {
+      position: absolute;
+      width: 100%;
+      height: 16%;
+      background: radial-gradient(circle, #3d3d3d, #1a1a1a);
+      border-radius: 50%;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.1);
+    }
+
+    .track-left .wheel:nth-child(1) {
+      top: 10%;
+    }
+
+    .track-left .wheel:nth-child(2) {
+      top: 32%;
+    }
+
+    .track-left .wheel:nth-child(3) {
+      top: 54%;
+    }
+
+    .track-left .wheel:nth-child(4) {
+      top: 76%;
+    }
+
+    .track-right .wheel:nth-child(1) {
+      top: 10%;
+    }
+
+    .track-right .wheel:nth-child(2) {
+      top: 32%;
+    }
+
+    .track-right .wheel:nth-child(3) {
+      top: 54%;
+    }
+
+    .track-right .wheel:nth-child(4) {
+      top: 76%;
+    }
+
+    .turret {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform: translate(-50%, 10%);
+      width: 55%;
+      height: 60%;
+      background: linear-gradient(180deg, #5a8a69 0%, #4a7c59 40%, #3d6b4e 100%);
+      border-radius: 50% 50% 45% 45%;
+      border: 3px solid #3d6b4e;
+      box-shadow:
+        0 4px 15px rgba(0, 0, 0, 0.25),
+        inset 0 4px 8px rgba(255, 255, 255, 0.1),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .turret::before {
+      content: '';
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40%;
+      height: 40%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+    }
+
+    .turret::after {
+      content: '😊';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ===== 控制按钮 ===== */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 8px;
+      padding: 8px 0;
+      width: 100%;
+      max-width: 450px;
+    }
+
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      font-size: 32px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      font-weight: bold;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.88);
+    }
+
+    .ctrl-btn.left {
+      background: linear-gradient(135deg, #74b9ff, #0984e3);
+      color: #fff;
+    }
+
+    .ctrl-btn.right {
+      background: linear-gradient(135deg, #74b9ff, #0984e3);
+      color: #fff;
+    }
+
+    .ctrl-btn.fire {
+      width: 76px;
+      height: 76px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      color: #fff;
+      font-size: 24px;
+      box-shadow: 0 6px 25px rgba(238, 90, 36, 0.6);
+      position: relative;
+    }
+
+    .ctrl-btn.fire::after {
+      content: '🚀';
+      font-size: 30px;
+    }
+
+    .ctrl-btn.fire:active {
+      transform: scale(0.92);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    /* ===== 飞行炮弹 ===== */
+    .cannonball-flying {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff, #e74c3c);
+      border: 2px solid #c0392b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      color: #c0392b;
+      box-shadow: 0 0 30px rgba(231, 76, 60, 0.6);
+    }
+
+    .trail-dot {
+      position: absolute;
+      z-index: 25;
+      pointer-events: none;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff6b6b, #ee5a24);
+      box-shadow: 0 0 10px rgba(238, 90, 36, 0.5);
+      animation: trailFade 0.6s ease-out forwards;
+    }
+
+    @keyframes trailFade {
+      0% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+
+      100% {
+        transform: scale(0.2);
+        opacity: 0;
+      }
+    }
+
+    /* ===== 特效 ===== */
+    .star-particle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 50;
+      font-size: 24px;
+      animation: starBurst 0.8s ease-out forwards;
+    }
+
+    @keyframes starBurst {
+      0% {
+        transform: translate(0, 0) scale(0) rotate(0deg);
+        opacity: 0;
+      }
+
+      20% {
+        transform: translate(var(--sx), var(--sy)) scale(1.2) rotate(180deg);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(var(--ex), var(--ey)) scale(0.3) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      pointer-events: none;
+      z-index: 50;
+      border-radius: 3px;
+      animation: confettiFall 1.8s ease-in forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(var(--cx), var(--cy)) rotate(720deg) scale(0.2);
+        opacity: 0;
+      }
+    }
+
+    .cheer-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: 900;
+      z-index: 100;
+      pointer-events: none;
+      animation: cheerAnim 1.2s ease-out forwards;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    @keyframes cheerAnim {
+      0% {
+        transform: translate(-50%, -50%) scale(0) rotate(-10deg);
+        opacity: 0;
+      }
+
+      30% {
+        transform: translate(-50%, -50%) scale(1.4) rotate(5deg);
+        opacity: 1;
+      }
+
+      60% {
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
+        opacity: 0;
+      }
+    }
+
+    .boo-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 36px;
+      font-weight: 900;
+      z-index: 100;
+      pointer-events: none;
+      animation: booAnim 0.8s ease-out forwards;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    @keyframes booAnim {
+      0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0;
+      }
+
+      20% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 1;
+      }
+
+      80% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(0.5);
+        opacity: 0;
+      }
+    }
+
+    .score-display {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .score-display .score-num {
+      color: #e74c3c;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    /* 移动端最窄屏适配 */
+    @media (max-width: 380px) {
+      .num-card {
+        width: 28px;
+        height: 34px;
+        font-size: 15px;
+        border-width: 2px;
+      }
+
+      .number-zone {
+        padding: 10px 3px 8px;
+        margin-bottom: 12px;
+      }
+
+      .number-row {
+        gap: 2px;
+      }
+
+      .tank-zone {
+        height: 140px;
+      }
+
+      .tank-assembly {
+        width: 90px;
+      }
+
+      .cannon-barrel {
+        width: 8px;
+        height: 48px;
+      }
+
+      .cannon-tip {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+        border-width: 3px;
+      }
+
+      .ctrl-btn {
+        width: 54px;
+        height: 54px;
+        font-size: 28px;
+      }
+
+      .ctrl-btn.fire {
+        width: 66px;
+        height: 66px;
+      }
+
+      .ctrl-btn.fire::after {
+        font-size: 24px;
+      }
+
+      .controls {
+        gap: 18px;
+      }
+    }
+
+    @media (min-width: 600px) {
+      .num-card {
+        width: 44px;
+        height: 52px;
+        font-size: 26px;
+        border-width: 3px;
+      }
+
+      .number-zone {
+        padding: 10px 6px 6px;
+      }
+
+      .number-row {
+        gap: 4px;
+      }
+
+      .tank-zone {
+        height: 180px;
+      }
+
+      .tank-assembly {
+        width: 140px;
+      }
+
+      .cannon-barrel {
+        width: 12px;
+        height: 70px;
+      }
+
+      .cannon-tip {
+        width: 48px;
+        height: 48px;
+        font-size: 28px;
+      }
+
+      .ctrl-btn {
+        width: 60px;
+        height: 60px;
+        font-size: 30px;
+      }
+
+      .ctrl-btn.fire {
+        width: 72px;
+        height: 72px;
+      }
+
+      .controls {
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="game" id="game">
+    <div class="score-display"><span>⭐</span><span class="score-num" id="scoreDisplay">0</span></div>
+
+    <!-- 数字区域（静态HTML，即使JS不加载也能看到数字卡片） -->
+    <div class="number-zone">
+      <div class="number-row" id="numberRow">
+        <div class="num-card num-0" data-index="0">0</div>
+        <div class="num-card num-1" data-index="1">1</div>
+        <div class="num-card num-2" data-index="2">2</div>
+        <div class="num-card num-3" data-index="3">3</div>
+        <div class="num-card num-4" data-index="4">4</div>
+        <div class="num-card num-5" data-index="5">5</div>
+        <div class="num-card num-6" data-index="6">6</div>
+        <div class="num-card num-7" data-index="7">7</div>
+        <div class="num-card num-8" data-index="8">8</div>
+        <div class="num-card num-9" data-index="9">9</div>
+        <div class="num-card num-10" data-index="10">10</div>
+      </div>
+    </div>
+
+    <!-- 飞行区 -->
+    <div class="flying-zone" id="flyingZone">
+      <canvas id="aimCanvas"></canvas>
+    </div>
+
+    <!-- 坦克区 -->
+    <div class="tank-zone">
+      <div class="tank-assembly">
+        <div class="barrel-mount">
+          <div class="cannon-barrel" id="cannonBarrel">
+            <div class="cannon-tip" id="cannonTip">0</div>
+          </div>
+        </div>
+        <div class="tank">
+          <div class="turret"></div>
+          <div class="tank-body"></div>
+          <div class="track track-left">
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+          </div>
+          <div class="track track-right">
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+            <div class="wheel"></div>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn left" id="btnLeft">◀</button>
+        <button class="ctrl-btn fire" id="btnFire"></button>
+        <button class="ctrl-btn right" id="btnRight">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 🚀 数字坦克大作战 v4 — 全面移动端适配
+    // ============================================================
+
+    // ---------- 配置 ----------
+    let currentAngle = 0;
+    const ANGLE_STEP = 4;
+    const ANGLE_MIN = -65;
+    const ANGLE_MAX = 65;
+    let currentBallNumber = 0;
+    let score = 0;
+    let isFiring = false;
+    let audioCtx = null;
+    let aimedIndex = 5;
+
+    // ---------- DOM ----------
+    const numberRow = document.getElementById('numberRow');
+    const cannonBarrel = document.getElementById('cannonBarrel');
+    const cannonTip = document.getElementById('cannonTip');
+    const flyingZone = document.getElementById('flyingZone');
+    const canvas = document.getElementById('aimCanvas');
+    const canvasCtx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    const btnFire = document.getElementById('btnFire');
+
+    // ============================================================
+    // 音效引擎
+    // ============================================================
+    let audioUnlocked = false;
+    let audioInitAttempted = false;
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      if (audioInitAttempted) return;
+      audioInitAttempted = true;
+
+      try {
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var buf = ctx.createBuffer(1, 1, 22050);
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(function () {
+            audioUnlocked = true;
+            audioCtx = ctx;
+            setTimeout(function () { startBGM(); }, 200);
+          }).catch(function (e) {
+            audioCtx = ctx;
+          });
+        } else {
+          audioUnlocked = true;
+          audioCtx = ctx;
+          setTimeout(function () { startBGM(); }, 200);
+        }
+      } catch (e) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e2) { }
+      }
+
+      document.removeEventListener('touchstart', unlockAudio, true);
+      document.removeEventListener('click', unlockAudio, true);
+      document.removeEventListener('keydown', unlockAudio, true);
+    }
+
+    function ensureAudioReady() {
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) { }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function getCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, vol, delay) {
+      type = type || 'sine'; vol = vol || 0.2; delay = delay || 0;
+      try {
+        var ctx = getCtx(); var t = ctx.currentTime + delay;
+        var o = ctx.createOscillator(); var g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + duration);
+      } catch (e) { }
+    }
+
+    function playNoise(dur, vol, low) {
+      vol = vol || 0.15; low = low || 0;
+      try {
+        var ctx = getCtx(); var sr = ctx.sampleRate;
+        var len = Math.floor(sr * dur);
+        var buf = ctx.createBuffer(1, len, sr);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) {
+          var t = i / len; var env = 1;
+          if (t < 0.05) env = t / 0.05; if (t > 0.8) env = 1 - (t - 0.8) / 0.2;
+          d[i] = (Math.random() * 2 - 1) * (low > 0 ? Math.sin(2 * Math.PI * low * t) : 1) * env * vol;
+        }
+        var s = ctx.createBufferSource(); s.buffer = buf;
+        s.connect(ctx.destination); s.start();
+      } catch (e) { }
+    }
+
+    function playLaunch() {
+      playTone(400, 0.1, 'sine', 0.15);
+      setTimeout(function () { playTone(600, 0.1, 'sine', 0.15); }, 50);
+      setTimeout(function () { playTone(800, 0.15, 'sine', 0.12); }, 100);
+    }
+
+    function playSuccessSound() {
+      playTone(880, 0.1, 'sine', 0.2);
+      setTimeout(function () { playTone(1100, 0.12, 'sine', 0.2); }, 80);
+      setTimeout(function () { playTone(1320, 0.15, 'sine', 0.2); }, 160);
+      setTimeout(function () { playTone(1760, 0.3, 'sine', 0.25); }, 240);
+      playNoise(0.1, 0.08);
+      setTimeout(function () { playNoise(0.1, 0.06); }, 100);
+      setTimeout(function () {
+        var notes = [523, 659, 784, 1047, 1318];
+        for (var i = 0; i < notes.length; i++) {
+          (function (n, idx) {
+            setTimeout(function () { playTone(n, 0.2, 'triangle', 0.15); }, idx * 80);
+          })(notes[i], i);
+        }
+      }, 300);
+    }
+
+    function playFailSound() {
+      playTone(200, 0.2, 'sawtooth', 0.2);
+      setTimeout(function () { playTone(160, 0.25, 'sawtooth', 0.18); }, 150);
+      setTimeout(function () { playTone(120, 0.3, 'sawtooth', 0.15); }, 300);
+      setTimeout(function () { playTone(80, 0.4, 'sawtooth', 0.12); }, 450);
+      playNoise(0.4, 0.15, 50);
+      setTimeout(function () { playNoise(0.3, 0.12, 30); }, 200);
+    }
+
+    // ============================================================
+    // 语音提示
+    // ============================================================
+    function speak(text, pitch, rate) {
+      pitch = pitch || 1.35; rate = rate || 0.72;
+      if (!('speechSynthesis' in window)) return;
+
+      window.speechSynthesis.cancel();
+
+      var msg = new SpeechSynthesisUtterance(text);
+      msg.lang = 'zh-CN';
+      msg.rate = rate;
+      msg.pitch = pitch;
+      msg.volume = 1;
+
+      var voices = window.speechSynthesis.getVoices();
+      var zhVoice = null;
+      for (var vi = 0; vi < voices.length; vi++) {
+        if (voices[vi].lang.startsWith('zh') || voices[vi].lang.startsWith('zh-CN')) {
+          zhVoice = voices[vi];
+          break;
+        }
+      }
+      if (!zhVoice) {
+        for (var vj = 0; vj < voices.length; vj++) {
+          if (voices[vj].name.indexOf('Chinese') !== -1 || voices[vj].name.indexOf('中文') !== -1) {
+            zhVoice = voices[vj];
+            break;
+          }
+        }
+      }
+      if (!zhVoice && voices.length > 0) {
+        zhVoice = voices[0];
+      }
+      if (zhVoice) msg.voice = zhVoice;
+
+      try {
+        window.speechSynthesis.speak(msg);
+      } catch (e) {
+        console.log('Speech synthesis failed:', e);
+      }
+    }
+
+    function initSpeech() {
+      if ('speechSynthesis' in window) {
+        if (window.speechSynthesis.getVoices().length === 0) {
+          window.speechSynthesis.onvoiceschanged = function () {
+            console.log('Voices loaded:', window.speechSynthesis.getVoices().length);
+          };
+        }
+      }
+    }
+
+    // ============================================================
+    // 背景音乐
+    // ============================================================
+    var bgmTimer = null;
+    var bgmNoteIndex = 0;
+    var bgmGain = null;
+    var bgmPlaying = false;
+
+    var BGM_NOTES = [
+      { freq: 523, dur: 0.2 }, { freq: 587, dur: 0.2 }, { freq: 659, dur: 0.2 }, { freq: 784, dur: 0.25 },
+      { freq: 659, dur: 0.15 }, { freq: 784, dur: 0.15 }, { freq: 880, dur: 0.3 }, { freq: 784, dur: 0.2 },
+      { freq: 659, dur: 0.2 }, { freq: 587, dur: 0.2 }, { freq: 523, dur: 0.2 }, { freq: 440, dur: 0.25 },
+      { freq: 523, dur: 0.15 }, { freq: 659, dur: 0.15 }, { freq: 523, dur: 0.15 }, { freq: 784, dur: 0.35 },
+    ];
+
+    function startBGM() {
+      if (bgmPlaying) return;
+      bgmPlaying = true;
+      bgmNoteIndex = 0;
+      var ctx = getCtx();
+      bgmGain = ctx.createGain();
+      bgmGain.gain.setValueAtTime(0.025, ctx.currentTime);
+      bgmGain.connect(ctx.destination);
+
+      function playNextNote() {
+        if (!bgmPlaying) return;
+        var ctx2 = getCtx();
+        var note = BGM_NOTES[bgmNoteIndex];
+        var t = ctx2.currentTime;
+
+        var osc1 = ctx2.createOscillator();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(note.freq, t);
+        var g1 = ctx2.createGain();
+        g1.gain.setValueAtTime(0.5, t);
+        g1.gain.exponentialRampToValueAtTime(0.001, t + note.dur);
+        osc1.connect(g1);
+        g1.connect(bgmGain);
+
+        var osc2 = ctx2.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(note.freq * 2, t);
+        var g2 = ctx2.createGain();
+        g2.gain.setValueAtTime(0.15, t);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + note.dur * 0.6);
+        osc2.connect(g2);
+        g2.connect(bgmGain);
+
+        osc1.start(t);
+        osc1.stop(t + note.dur);
+        osc2.start(t);
+        osc2.stop(t + note.dur * 0.6);
+
+        bgmNoteIndex = (bgmNoteIndex + 1) % BGM_NOTES.length;
+        bgmTimer = setTimeout(playNextNote, note.dur * 1000 + 60);
+      }
+
+      playNextNote();
+    }
+
+    function stopBGM() {
+      bgmPlaying = false;
+      if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+      if (bgmGain) { try { bgmGain.disconnect(); } catch (e) { } bgmGain = null; }
+    }
+
+    // ============================================================
+    // 炮管旋转 + 瞄准
+    // ============================================================
+    function rotateCannon(dir) {
+      if (isFiring) return;
+      var newAngle = currentAngle + dir * ANGLE_STEP;
+      if (newAngle < ANGLE_MIN) newAngle = ANGLE_MIN;
+      if (newAngle > ANGLE_MAX) newAngle = ANGLE_MAX;
+      currentAngle = newAngle;
+      cannonBarrel.style.transform = 'translateX(-50%) rotate(' + currentAngle + 'deg)';
+      updateAim();
+    }
+
+    function getBarrelTip() {
+      var assembly = document.querySelector('.tank-assembly');
+      var assemblyRect = assembly.getBoundingClientRect();
+      var pivotX = assemblyRect.left + assemblyRect.width / 2;
+      var pivotY = assemblyRect.top + assemblyRect.height * 0.55;
+      var barrelH = cannonBarrel.offsetHeight;
+      var angleRad = currentAngle * Math.PI / 180;
+      return {
+        x: pivotX + barrelH * Math.sin(angleRad),
+        y: pivotY - barrelH * Math.cos(angleRad)
+      };
+    }
+
+    function getAimTarget() {
+      var tip = getBarrelTip();
+      var angleRad = currentAngle * Math.PI / 180;
+      var dx = Math.sin(angleRad);
+      var dy = -Math.cos(angleRad);
+      var numRowRect = numberRow.getBoundingClientRect();
+      var targetY = numRowRect.top + numRowRect.height * 0.5;
+      if (Math.abs(dy) < 0.001) return null;
+      var t = (targetY - tip.y) / dy;
+      if (t < 0) return null;
+      return { x: tip.x + t * dx, y: targetY, tipX: tip.x, tipY: tip.y };
+    }
+
+    function findNearestNumber(targetX) {
+      var cards = numberRow.querySelectorAll('.num-card');
+      var minDist = Infinity;
+      var nearest = 5;
+      for (var ci = 0; ci < cards.length; ci++) {
+        var rect = cards[ci].getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var dist = Math.abs(cx - targetX);
+        if (dist < minDist) { minDist = dist; nearest = ci; }
+      }
+      return nearest;
+    }
+
+    function updateAim() {
+      var target = getAimTarget();
+      if (!target) return;
+      aimedIndex = findNearestNumber(target.x);
+      var cards = numberRow.querySelectorAll('.num-card');
+      for (var ci = 0; ci < cards.length; ci++) {
+        if (ci === aimedIndex) { cards[ci].classList.add('aimed'); }
+        else { cards[ci].classList.remove('aimed'); }
+      }
+      drawAimLine(target);
+    }
+
+    function aimAtNumber(index) {
+      if (isFiring) return;
+
+      var totalCards = 11;
+      var anglePerCard = (ANGLE_MAX - ANGLE_MIN) / (totalCards - 1);
+      var targetAngle = ANGLE_MIN + index * anglePerCard;
+
+      animateCannonToAngle(targetAngle);
+    }
+
+    function animateCannonToAngle(targetAngle) {
+      var startAngle = currentAngle;
+      var diff = targetAngle - startAngle;
+      var duration = 300;
+      var startTime = Date.now();
+
+      function animate() {
+        var elapsed = Date.now() - startTime;
+        var progress = Math.min(elapsed / duration, 1);
+        var ease = 1 - Math.pow(1 - progress, 3);
+        currentAngle = startAngle + diff * ease;
+        cannonBarrel.style.transform = 'translateX(-50%) rotate(' + currentAngle + 'deg)';
+        updateAim();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function drawAimLine(target) {
+      var rect = flyingZone.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+      var zoneRect = flyingZone.getBoundingClientRect();
+      var tipLocalX = target.tipX - zoneRect.left;
+      var tipLocalY = target.tipY - zoneRect.top;
+      var targetLocalX = target.x - zoneRect.left;
+      var targetLocalY = target.y - zoneRect.top;
+
+      // 虚线瞄准线
+      canvasCtx.save();
+      canvasCtx.setLineDash([8, 6]);
+      canvasCtx.lineWidth = 2.5;
+      canvasCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      canvasCtx.shadowColor = 'rgba(255, 100, 100, 0.5)';
+      canvasCtx.shadowBlur = 8;
+      canvasCtx.beginPath();
+      canvasCtx.moveTo(tipLocalX, tipLocalY);
+      canvasCtx.lineTo(targetLocalX, targetLocalY);
+      canvasCtx.stroke();
+      canvasCtx.restore();
+
+      // 十字瞄准靶心
+      var cx = targetLocalX;
+      var cy = targetLocalY;
+      canvasCtx.save();
+      canvasCtx.strokeStyle = '#FF3D5C';
+      canvasCtx.lineWidth = 2.5;
+      canvasCtx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+      canvasCtx.shadowBlur = 10;
+      canvasCtx.beginPath();
+      canvasCtx.arc(cx, cy, 10, 0, Math.PI * 2);
+      canvasCtx.stroke();
+
+      canvasCtx.beginPath();
+      var armLen = 14, gap = 4;
+      canvasCtx.moveTo(cx, cy - gap - armLen); canvasCtx.lineTo(cx, cy - gap);
+      canvasCtx.moveTo(cx, cy + gap); canvasCtx.lineTo(cx, cy + gap + armLen);
+      canvasCtx.moveTo(cx - gap - armLen, cy); canvasCtx.lineTo(cx - gap, cy);
+      canvasCtx.moveTo(cx + gap, cy); canvasCtx.lineTo(cx + gap + armLen, cy);
+      canvasCtx.stroke();
+
+      canvasCtx.fillStyle = '#FF3D5C';
+      canvasCtx.shadowBlur = 0;
+      canvasCtx.beginPath();
+      canvasCtx.arc(cx, cy, 3, 0, Math.PI * 2);
+      canvasCtx.fill();
+      canvasCtx.restore();
+    }
+
+    // ============================================================
+    // 炮弹数字
+    // ============================================================
+    function randomBall() { return Math.floor(Math.random() * 11); }
+
+    function loadNewBall() {
+      currentBallNumber = randomBall();
+      cannonTip.textContent = currentBallNumber;
+      cannonTip.classList.remove('loading');
+      void cannonTip.offsetWidth;
+      cannonTip.classList.add('loading');
+      var colors = ['#FF6B6B', '#FF8E53', '#FED766', '#4FC3F7', '#FF74A3', '#7C4DFF', '#00C9A7', '#FF6F91', '#FFD93D', '#F06292', '#FF9671'];
+      cannonTip.style.color = colors[currentBallNumber] || '#e74c3c';
+      cannonTip.style.borderColor = colors[currentBallNumber] || '#e74c3c';
+
+      setTimeout(function () {
+        initSpeech();
+        speak('请瞄准' + currentBallNumber);
+      }, 300);
+    }
+
+    // ============================================================
+    // 发射
+    // ============================================================
+    function fireCannon() {
+      if (isFiring) return;
+      isFiring = true;
+      btnFire.disabled = true; btnLeft.disabled = true; btnRight.disabled = true;
+
+      ensureAudioReady();
+      playLaunch();
+
+      var tip = getBarrelTip();
+      var cards = numberRow.querySelectorAll('.num-card');
+      var targetCard = cards[aimedIndex];
+      var targetRect = targetCard.getBoundingClientRect();
+      var zoneRect = flyingZone.getBoundingClientRect();
+
+      var startX = tip.x;
+      var startY = tip.y;
+      var endX = targetRect.left + targetRect.width / 2;
+      var endY = targetRect.top + targetRect.height / 2;
+
+      var ballSize = Math.min(30, zoneRect.width * 0.06);
+      var ball = document.createElement('div');
+      ball.className = 'cannonball-flying';
+      ball.textContent = currentBallNumber;
+      ball.style.width = ballSize + 'px';
+      ball.style.height = ballSize + 'px';
+      ball.style.fontSize = (ballSize * 0.55) + 'px';
+      ball.style.left = (startX - zoneRect.left - ballSize / 2) + 'px';
+      ball.style.top = (startY - zoneRect.top - ballSize / 2) + 'px';
+      flyingZone.appendChild(ball);
+
+      var trailCount = 0;
+      var trailInterval = setInterval(function () {
+        if (trailCount > 20) { clearInterval(trailInterval); return; }
+        var br = ball.getBoundingClientRect();
+        var bx = br.left + br.width / 2 - zoneRect.left;
+        var by = br.top + br.height / 2 - zoneRect.top;
+        var dot = document.createElement('div');
+        dot.className = 'trail-dot';
+        var ds = 4 + Math.random() * 6;
+        dot.style.width = ds + 'px'; dot.style.height = ds + 'px';
+        dot.style.left = (bx - ds / 2) + 'px';
+        dot.style.top = (by - ds / 2) + 'px';
+        flyingZone.appendChild(dot);
+        setTimeout(function () { dot.remove(); }, 600);
+        trailCount++;
+      }, 40);
+
+      var duration = 480;
+      var startTime = Date.now();
+
+      function animate() {
+        var elapsed = Date.now() - startTime;
+        var progress = Math.min(elapsed / duration, 1);
+        var ease = 1 - Math.pow(1 - progress, 3);
+        var x = startX + (endX - startX) * ease;
+        var y = startY + (endY - startY) * ease;
+        ball.style.left = (x - zoneRect.left - ballSize / 2) + 'px';
+        ball.style.top = (y - zoneRect.top - ballSize / 2) + 'px';
+        ball.style.transform = 'rotate(' + (progress * 720) + 'deg)';
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          clearInterval(trailInterval);
+          ball.remove();
+          var dots = flyingZone.querySelectorAll('.trail-dot');
+          for (var di = 0; di < dots.length; di++) { dots[di].remove(); }
+          checkHit();
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // ============================================================
+    // 碰撞检测
+    // ============================================================
+    function checkHit() {
+      if (currentBallNumber === aimedIndex) {
+        onHitSuccess(aimedIndex);
+      } else {
+        onHitFail(aimedIndex);
+      }
+    }
+
+    function onHitSuccess(idx) {
+      playSuccessSound();
+      score++; scoreDisplay.textContent = score;
+      var cards = numberRow.querySelectorAll('.num-card');
+      var card = cards[idx];
+      card.classList.remove('hit-success');
+      void card.offsetWidth;
+      card.classList.add('hit-success');
+      spawnExplosion(card);
+      showCheer();
+      setTimeout(function () { speak('打中了，太棒啦！', 1.7, 0.85); }, 600);
+      setTimeout(function () {
+        isFiring = false; btnFire.disabled = false; btnLeft.disabled = false; btnRight.disabled = false;
+        loadNewBall();
+      }, 1200);
+    }
+
+    function onHitFail(idx) {
+      playFailSound();
+      var cards = numberRow.querySelectorAll('.num-card');
+      var card = cards[idx];
+      card.classList.remove('hit-fail');
+      void card.offsetWidth;
+      card.classList.add('hit-fail');
+      spawnFailEffect(card);
+      showBoo();
+      setTimeout(function () { speak('不对哦，再试试吧！', 0.65, 0.55); }, 400);
+      setTimeout(function () {
+        isFiring = false; btnFire.disabled = false; btnLeft.disabled = false; btnRight.disabled = false;
+        loadNewBall();
+      }, 1000);
+    }
+
+    // ============================================================
+    // 特效
+    // ============================================================
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+    function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+    function spawnExplosion(card) {
+      var r = card.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var stars = ['⭐', '🌟', '✨', '💫', '🎉', '🎊', '💖'];
+      for (var i = 0; i < 14; i++) {
+        var el = document.createElement('div'); el.className = 'star-particle';
+        el.textContent = stars[i % stars.length];
+        var a = (i / 14) * Math.PI * 2 + Math.random() * 0.3;
+        var d = 60 + Math.random() * 140;
+        var m = d * 0.4;
+        el.style.setProperty('--sx', Math.cos(a) * m + 'px');
+        el.style.setProperty('--sy', Math.sin(a) * m + 'px');
+        el.style.setProperty('--ex', Math.cos(a) * d + 'px');
+        el.style.setProperty('--ey', Math.sin(a) * d + 'px');
+        el.style.left = cx + 'px'; el.style.top = cy + 'px';
+        el.style.fontSize = rand(16, 32) + 'px';
+        document.body.appendChild(el); setTimeout(function () { el.remove(); }, 800);
+      }
+      var cs = ['#FF6B6B', '#FED766', '#69DB7C', '#4FC3F7', '#FF74A3', '#FFC75F', '#845EC2', '#FF9671'];
+      for (var j = 0; j < 18; j++) {
+        var el2 = document.createElement('div'); el2.className = 'confetti-piece';
+        var a2 = Math.random() * Math.PI * 2;
+        var d2 = 80 + Math.random() * 220;
+        el2.style.setProperty('--cx', Math.cos(a2) * d2 + 'px');
+        el2.style.setProperty('--cy', Math.sin(a2) * d2 + 'px');
+        el2.style.left = cx + 'px'; el2.style.top = cy + 'px';
+        el2.style.background = cs[randInt(0, cs.length - 1)];
+        el2.style.width = rand(8, 16) + 'px'; el2.style.height = rand(8, 16) + 'px';
+        el2.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(el2); setTimeout(function () { el2.remove(); }, 1800);
+      }
+    }
+
+    function spawnFailEffect(card) {
+      var r = card.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var m = ['❓', '❌', '😅', '💨'];
+      for (var i = 0; i < 6; i++) {
+        var el = document.createElement('div'); el.className = 'star-particle';
+        el.textContent = m[i % m.length];
+        var a = (i / 6) * Math.PI * 2 + Math.random() * 0.3;
+        var d = 30 + Math.random() * 60;
+        var md = d * 0.4;
+        el.style.setProperty('--sx', Math.cos(a) * md + 'px');
+        el.style.setProperty('--sy', Math.sin(a) * md + 'px');
+        el.style.setProperty('--ex', Math.cos(a) * d + 'px');
+        el.style.setProperty('--ey', Math.sin(a) * d + 'px');
+        el.style.left = cx + 'px'; el.style.top = cy + 'px';
+        el.style.fontSize = rand(14, 24) + 'px';
+        document.body.appendChild(el); setTimeout(function () { el.remove(); }, 600);
+      }
+    }
+
+    function showCheer() {
+      var c = ['🎉 太棒啦！', '⭐ 真厉害！', '🌟 对啦！', '🎊 答对了！', '👏 好棒！', '💖 真聪明！', '🏆 太棒啦！'];
+      var el = document.createElement('div'); el.className = 'cheer-text';
+      el.textContent = c[randInt(0, c.length - 1)];
+      document.body.appendChild(el); setTimeout(function () { el.remove(); }, 1200);
+    }
+
+    function showBoo() {
+      var b = ['😅 不对哦', '🤔 再试试', '💪 加油！', '😄 再来一次', '🎯 瞄准它！'];
+      var el = document.createElement('div'); el.className = 'boo-text';
+      el.textContent = b[randInt(0, b.length - 1)];
+      document.body.appendChild(el); setTimeout(function () { el.remove(); }, 800);
+    }
+
+    // ============================================================
+    // 键盘 + 触摸
+    // ============================================================
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); rotateCannon(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); rotateCannon(1); }
+      if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); fireCannon(); }
+    });
+
+    // 触摸滑动
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var lastTouchX = 0;
+    var isTouching = false;
+    var touchSlideThreshold = 20;
+    var touchSlideDeadzone = 5;
+
+    function handleTouchStart(e) {
+      isTouching = true;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      lastTouchX = touchStartX;
+    }
+
+    function handleTouchMove(e) {
+      if (!isTouching) return;
+      var target = e.target;
+      if (target && (target.closest('.ctrl-btn') || target.closest('.num-card'))) return;
+
+      var currentX = e.touches[0].clientX;
+      var currentY = e.touches[0].clientY;
+      var dx = currentX - lastTouchX;
+      var dy = currentY - touchStartY;
+
+      if (Math.abs(dx) > touchSlideDeadzone && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        var steps = Math.floor(Math.abs(dx) / touchSlideThreshold);
+        if (steps < 1) steps = 1;
+        var direction = dx > 0 ? 1 : -1;
+        for (var i = 0; i < steps; i++) {
+          rotateCannon(direction);
+        }
+        lastTouchX = currentX;
+      }
+    }
+
+    function handleTouchEnd(e) {
+      isTouching = false;
+    }
+
+    document.addEventListener('touchstart', handleTouchStart, { passive: true });
+    document.addEventListener('touchmove', handleTouchMove, { passive: true });
+    document.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    flyingZone.addEventListener('touchstart', handleTouchStart, { passive: true });
+    flyingZone.addEventListener('touchmove', handleTouchMove, { passive: true });
+    flyingZone.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    // 按钮事件（优先使用touchstart，确保移动端即时响应）
+    function handleBtnLeft(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      ensureAudioReady();
+      initSpeech();
+      rotateCannon(-1);
+    }
+    function handleBtnRight(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      ensureAudioReady();
+      initSpeech();
+      rotateCannon(1);
+    }
+    function handleBtnFire(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      ensureAudioReady();
+      initSpeech();
+      fireCannon();
+    }
+
+    btnLeft.addEventListener('touchstart', handleBtnLeft, { passive: false });
+    btnLeft.addEventListener('click', handleBtnLeft);
+    btnRight.addEventListener('touchstart', handleBtnRight, { passive: false });
+    btnRight.addEventListener('click', handleBtnRight);
+    btnFire.addEventListener('touchstart', handleBtnFire, { passive: false });
+    btnFire.addEventListener('click', handleBtnFire);
+
+    // 数字卡片点击事件 - 自动瞄准
+    var numCards = numberRow.querySelectorAll('.num-card');
+    numCards.forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        unlockAudio();
+        ensureAudioReady();
+        initSpeech();
+        var index = parseInt(card.getAttribute('data-index'));
+        aimAtNumber(index);
+      });
+      card.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        unlockAudio();
+        ensureAudioReady();
+        initSpeech();
+        var index = parseInt(card.getAttribute('data-index'));
+        aimAtNumber(index);
+      }, { passive: false });
+    });
+
+    // ============================================================
+    // 自适应
+    // ============================================================
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { updateAim(); }, 100);
+    });
+
+    // 适配移动端实际高度 (解决100vh含地址栏的问题)
+    function fixHeight() {
+      var vh = window.innerHeight;
+      document.querySelector('.game').style.height = vh + 'px';
+      document.body.style.height = vh + 'px';
+    }
+    fixHeight();
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { fixHeight(); updateAim(); }, 100);
+    });
+
+    // ============================================================
+    // 初始化
+    // ============================================================
+    function init() {
+      // 数字卡片已存在于HTML中，无需JS生成
+      // 初始炮管位置
+      currentAngle = 0;
+      cannonBarrel.style.transform = 'translateX(-50%) rotate(0deg)';
+      loadNewBall();
+
+      // 音频解锁监听
+      document.addEventListener('touchstart', unlockAudio, true);
+      document.addEventListener('click', unlockAudio, true);
+      document.addEventListener('keydown', unlockAudio, true);
+
+      // 桌面端尝试直接解锁
+      setTimeout(function () {
+        if (!audioUnlocked) {
+          try {
+            var ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === 'running') {
+              audioCtx = ctx;
+              unlockAudio();
+            } else {
+              ctx.close();
+            }
+          } catch (e) { }
+        }
+      }, 500);
+
+      // 首次更新瞄准
+      setTimeout(function () {
+        updateAim();
+        setTimeout(function () { updateAim(); }, 150);
+      }, 100);
+    }
+
+    // 安全启动
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+
+</html>
