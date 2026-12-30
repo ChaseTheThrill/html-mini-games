@@ -1,16 +1,16 @@
-# Chase the Thrill · Games
+# 松果游乐园 · Chase the Thrill
 
-A collection of lightweight, standalone HTML5 mini games. **No installation required, just play!**
+[进入游乐园](https://ChaseTheThrill.github.io/html-mini-games/) · [数字启蒙](https://ChaseTheThrill.github.io/html-mini-games/#classic=numbers) · [探索休闲](https://ChaseTheThrill.github.io/html-mini-games/#classic=adventure) · [趣味对战](https://ChaseTheThrill.github.io/html-mini-games/#classic=battle)
 
-一个个人开源游戏实验室：所有游戏都是**单文件原生 HTML + CSS + JavaScript**，无构建、无后端、无第三方依赖。画面采用 Canvas、SVG 或 CSS，音效由 Web Audio 合成。部分游戏支持浏览器中文朗读。
+首页可按年龄或能力挑选 30 个亲子主题。切换到「经典游戏」可玩原仓库的 9 款游戏。亲子主题有陪玩提示和贴纸，经典游戏不参与分龄及贴纸统计。
 
-🎮 **在线试玩（GitHub Pages）**：<https://ChaseTheThrill.github.io/html-mini-games/>
+原生 HTML、CSS 和 JavaScript 静态站点，无需构建或后端。下载后先解压，保持 `index.html`、`assets/` 和 `games/` 的相对路径不变。部署到 GitHub Pages 时一起提交这三项。
 
 ## 游戏列表
 
 | 游戏 | 英文名 | 类型 | 在线玩 |
 | --- | --- | --- | --- |
-| 松果游乐园 | Acorn Playground | 亲子分龄 · 益智启蒙 | [进入合集](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html) |
+| 松果游乐园 | Acorn Playground | 亲子分龄 · 益智启蒙 | [进入合集](https://ChaseTheThrill.github.io/html-mini-games/) |
 | 大炮打飞机 | Cannon vs Plane | 射击对战 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/cannon-vs-plane.html) |
 | 飞机打坦克 | Plane vs Tank | 射击对战 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/plane-vs-tank.html) |
 | 机器人打怪兽 | Robot vs Monster | 射击对战 | [▶ Play](https://ChaseTheThrill.github.io/html-mini-games/games/robot-vs-monster.html) |
@@ -27,59 +27,43 @@ A collection of lightweight, standalone HTML5 mini games. **No installation requ
 
 | 建议年龄 | 直接选主题 |
 | --- | --- |
-| [2.5–3 岁](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#age=30) | [小兔找五官](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=bunny-face) · [我想要什么](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=my-needs) · [小兔的午餐](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=rabbit-lunch) · [小熊的表情](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=bear-faces) · [跟着动物动](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=animal-moves) · [洗手泡泡屋](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=wash-hands) |
-| [3–3.5 岁](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#age=36) | [小禾的家人](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=family-tree) · [房间整理师](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=tidy-room) · [花园小火车](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=garden-train) · [一起玩好吗](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=take-turns) · [谁的影子](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=shadow-match) · [出门带什么](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=pack-a-bag) |
-| [3.5–4 岁](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#age=42) | [水上实验站](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=sink-or-float) · [种子的旅行](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=seed-story) · [森林打击乐](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=forest-rhythm) · [抱抱小伙伴](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=kind-friends) · [森林翻翻乐](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=forest-pairs) · [故事小剧场](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=story-stage) |
-| [4–4.5 岁](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#age=48) | [小车下山啦](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=car-ramp) · [规则变变变](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=rule-switch) · [野餐分水果](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=picnic-share) · [小熊慢慢来](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=calm-bear) · [森林信号灯](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=traffic-lights) · [会开花的画](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=flower-art) |
-| [4.5–5 岁](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#age=54) | [小兔送信](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=mail-maze) · [我的一天](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=my-day) · [松果小商店](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=acorn-shop) · [安全小卫士](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=stay-safe) · [小小采购员](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=shopping-list) · [我的故事岛](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#game=story-island) |
+| [2.5–3 岁](https://ChaseTheThrill.github.io/html-mini-games/#age=30) | [小兔找五官](https://ChaseTheThrill.github.io/html-mini-games/#game=bunny-face) · [我想要什么](https://ChaseTheThrill.github.io/html-mini-games/#game=my-needs) · [小兔的午餐](https://ChaseTheThrill.github.io/html-mini-games/#game=rabbit-lunch) · [小熊的表情](https://ChaseTheThrill.github.io/html-mini-games/#game=bear-faces) · [跟着动物动](https://ChaseTheThrill.github.io/html-mini-games/#game=animal-moves) · [洗手泡泡屋](https://ChaseTheThrill.github.io/html-mini-games/#game=wash-hands) |
+| [3–3.5 岁](https://ChaseTheThrill.github.io/html-mini-games/#age=36) | [小禾的家人](https://ChaseTheThrill.github.io/html-mini-games/#game=family-tree) · [房间整理师](https://ChaseTheThrill.github.io/html-mini-games/#game=tidy-room) · [花园小火车](https://ChaseTheThrill.github.io/html-mini-games/#game=garden-train) · [一起玩好吗](https://ChaseTheThrill.github.io/html-mini-games/#game=take-turns) · [谁的影子](https://ChaseTheThrill.github.io/html-mini-games/#game=shadow-match) · [出门带什么](https://ChaseTheThrill.github.io/html-mini-games/#game=pack-a-bag) |
+| [3.5–4 岁](https://ChaseTheThrill.github.io/html-mini-games/#age=42) | [水上实验站](https://ChaseTheThrill.github.io/html-mini-games/#game=sink-or-float) · [种子的旅行](https://ChaseTheThrill.github.io/html-mini-games/#game=seed-story) · [森林打击乐](https://ChaseTheThrill.github.io/html-mini-games/#game=forest-rhythm) · [抱抱小伙伴](https://ChaseTheThrill.github.io/html-mini-games/#game=kind-friends) · [森林翻翻乐](https://ChaseTheThrill.github.io/html-mini-games/#game=forest-pairs) · [故事小剧场](https://ChaseTheThrill.github.io/html-mini-games/#game=story-stage) |
+| [4–4.5 岁](https://ChaseTheThrill.github.io/html-mini-games/#age=48) | [小车下山啦](https://ChaseTheThrill.github.io/html-mini-games/#game=car-ramp) · [规则变变变](https://ChaseTheThrill.github.io/html-mini-games/#game=rule-switch) · [野餐分水果](https://ChaseTheThrill.github.io/html-mini-games/#game=picnic-share) · [小熊慢慢来](https://ChaseTheThrill.github.io/html-mini-games/#game=calm-bear) · [森林信号灯](https://ChaseTheThrill.github.io/html-mini-games/#game=traffic-lights) · [会开花的画](https://ChaseTheThrill.github.io/html-mini-games/#game=flower-art) |
+| [4.5–5 岁](https://ChaseTheThrill.github.io/html-mini-games/#age=54) | [小兔送信](https://ChaseTheThrill.github.io/html-mini-games/#game=mail-maze) · [我的一天](https://ChaseTheThrill.github.io/html-mini-games/#game=my-day) · [松果小商店](https://ChaseTheThrill.github.io/html-mini-games/#game=acorn-shop) · [安全小卫士](https://ChaseTheThrill.github.io/html-mini-games/#game=stay-safe) · [小小采购员](https://ChaseTheThrill.github.io/html-mini-games/#game=shopping-list) · [我的故事岛](https://ChaseTheThrill.github.io/html-mini-games/#game=story-island) |
 
-**按能力查找**　[语言表达](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=language) · [数理逻辑](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=logic) · [科学观察](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=science) · [情绪社交](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=social) · [生活安全](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=life) · [动作协调](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=motion) · [记忆专注](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=memory) · [艺术创造](https://ChaseTheThrill.github.io/html-mini-games/games/acorn-playground.html#skill=art)
+**按能力查找**　[语言表达](https://ChaseTheThrill.github.io/html-mini-games/#skill=language) · [数理逻辑](https://ChaseTheThrill.github.io/html-mini-games/#skill=logic) · [科学观察](https://ChaseTheThrill.github.io/html-mini-games/#skill=science) · [情绪社交](https://ChaseTheThrill.github.io/html-mini-games/#skill=social) · [生活安全](https://ChaseTheThrill.github.io/html-mini-games/#skill=life) · [动作协调](https://ChaseTheThrill.github.io/html-mini-games/#skill=motion) · [记忆专注](https://ChaseTheThrill.github.io/html-mini-games/#skill=memory) · [艺术创造](https://ChaseTheThrill.github.io/html-mini-games/#skill=art)
 
-点击游戏页的九宫格图标可返回大厅的「亲子分龄」。选定主题后可复制地址栏链接，重新打开时从该主题第一轮开始。贴纸、上次年龄组和声音开关保存在当前浏览器，换设备或域名时不会同步。朗读取决于设备的中文语音支持。
+选定主题后可复制地址栏链接，重新打开时从该主题第一轮开始。上次年龄组、贴纸和亲子主题的声音开关保存在当前浏览器。换设备或域名时进度不会自动同步。
 
-### 链接与维护
+## 手机声音
 
-- 大厅用 `index.html#family` 筛选亲子合集。游戏页面以 `games/acorn-playground.html` 为基础路径，入口均使用相对链接。
+从首页点游戏即可听题目。通过分享链接进入时，如果浏览器阻止自动播放，点题目右侧的小喇叭。数字魔法果园和数字坦克可点「重听」。听不到时先检查媒体音量、蓝牙输出、浏览器标签页的静音设置。游戏不使用麦克风。
+
+- `assets/mandarin.js` 保存普通话女声 MP3 片段，按去除标点的短句查找。第一次访问需要加载约 4 MB，后续可复用浏览器缓存。语音不依赖在线合成服务或设备中文包。
+- `assets/voice.js` 管理重听、连续片段、静音和切换页面。优先用同一个音频元素播放。解码异常时尝试 Web Audio 和设备普通话语音。切后台会停止播报。
+- 题目、数字和常用反馈配有内置语音。需要拼接选项或记忆物品时，按照当前界面的顺序播放。部分动态反馈播放简短鼓励，详细文字及延伸活动留给家长讲解。
+- 新增或修改题目时，同步更新配音键和片段。保留文字题目，检查不同顺序的选项。只有可播放的音频与网页一起发布。
+
+## 链接与维护
+
+- 根目录的 `index.html` 包含松果首页和亲子玩法。`games/acorn-playground.html` 是兼容入口，原地址的参数和锚点会传到根目录。
+- 经典游戏筛选用 `#classic=all`、`#classic=numbers`、`#classic=adventure` 或 `#classic=battle`。进入游戏后点左上角可回到原分类。旧首页的 `#learn`、`#explore`、`#relax` 和 `#shoot` 也会打开相应分类。
 - 年龄用起始月龄，如 `#age=30` 是 2.5–3 岁。能力用 `#skill=science`，单个游戏用 `#game=rabbit-lunch`。兼容之前的数字编号，如 `?game=3` 和 `#3`。
 - 保留已发布的主题标识和原有顺序。主题数据在 `games`，最后三项依次为固定链接名、以空格分隔的能力标签、起始月龄。新增主题时同步维护插图、交互逻辑、`observe`、`nRounds`、家长指南和贴纸册。
 
-## 目录结构
+### 新增经典游戏
 
-```
-html-mini-games/
-├── index.html          # 游戏合集首页（门户）
-├── games/              # 所有小游戏，每款一个独立 HTML 文件
-│   ├── acorn-playground.html  # 30 个亲子主题，共用这一份文件
-│   ├── cannon-vs-plane.html
-│   ├── carrier-battle.html
-│   ├── digits-tank-battle.html
-│   ├── fireworks-show.html
-│   ├── number-orchard.html
-│   ├── plane-vs-tank.html
-│   ├── robot-vs-monster.html
-│   ├── rocket-to-moon.html
-│   └── rocket-vs-aliens.html
-├── assets/             # 预留：游戏封面、截图等静态资源
-├── README.md
-├── LICENSE             # MIT
-└── .gitignore
-```
+1. 在 `games/` 下添加页面。参考同类游戏引入 `../assets/arcade.css` 和 `../assets/arcade.js`，为顶部导航和屏幕安全区留出空间。
+2. 在首页 `classics` 数组追加文件名（省略扩展名）、标题、简介和分类。给 `classicCover` 增加对应插画，同步更新下面的测试和游戏列表。
+3. 画布用 `Arcade.fit` 设置逻辑尺寸和像素比例，用 `Arcade.point` 将触控点转换到同一个坐标系。通过 `Arcade.watch` 监听可用区域变化。旋转时保留当前进度，重新定位物体及操作按钮。
 
-## 新增一款游戏
+### 回归检查
 
-1. 把新的 HTML 文件放进 `games/` 目录（建议使用英文小写连字符命名，URL 更友好）。
-2. 在 `index.html` 的 `#grid` 里复制一个普通游戏卡片，更新封面、标题、简介、游戏路径和源码链接。分类写在 `data-c`，支持用空格分隔的多个标签，如 `family learn`。
-3. 现有分类包括 `family` 亲子分龄、`shoot` 射击对战、`explore` 探索冒险、`learn` 益智启蒙、`relax` 休闲治愈。普通游戏不加 `data-collection`。合集用该属性写主题数量，首页自动分别统计普通游戏与合集。
-4. 更新游戏列表与目录。提交示例使用一款游戏的实际文件名。
+在仓库根目录运行 `node tests/smoke.cjs`，无需安装 npm 包。它使用模拟页面检查入口、亲子游戏主流程和内置配音键。实际播放、触屏命中和系统静音需在浏览器检查。
 
-```bash
-git add index.html README.md games/acorn-playground.html
-git diff --cached --check
-git diff --cached --stat
-git commit -m "feat: add Acorn Playground and age filters"
-```
-
-推送到 `main` 分支后，GitHub Pages 会自动重新部署。
+发布前建议在 Android 手机、iPhone 和平板各试一次。先从首页进入「小兔找五官」测试重听与静音，再打开「一起玩好吗」核对两个选项的顺序。打开「小兔送信」旋转屏幕，检查方向键。在数字坦克里依次点最左和最右的数字，确认瞄准线跟随目标。最后用左上角按钮回到原分类。
 
 ## 本地预览
 

@@ -1,402 +1,4583 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chase the Thrill · Games — 即点即玩的 HTML5 小游戏合集</title>
-<meta name="description" content="A collection of lightweight, standalone HTML5 mini games. No installation required, just play! 全部为单文件原生 HTML + CSS + JavaScript，打开即玩。">
-<style>
-  :root{
-    --bg:#0b1020; --bg2:#121a33; --card:#161f3d; --line:rgba(255,255,255,.09);
-    --txt:#eef2ff; --sub:#a9b3d1; --acc:#ffd166; --acc2:#4cc9f0; --ok:#06d6a0;
-    --r:18px;
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{
-    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
-    background:
-      radial-gradient(1000px 600px at 12% -8%, rgba(76,201,240,.20), transparent 60%),
-      radial-gradient(900px 600px at 88% 4%, rgba(255,209,102,.16), transparent 60%),
-      var(--bg);
-    color:var(--txt); min-height:100vh; line-height:1.6;
-  }
-  a{color:inherit;text-decoration:none}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#c2edfc" />
+    <title>松果游乐园 · 亲子小游戏 | Chase the Thrill</title>
+    <meta
+      name="description"
+      content="按年龄或能力选玩 30 个亲子主题，另有 9 款经典游戏。内置普通话提示、陪玩建议和生活小游戏。"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :root {
+        font:
+          16px/1.45 'PingFang SC',
+          'Microsoft Yahei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        color: #42342b;
+        --ink: #42342b;
+        --cream: #fffdf3;
+        --gold: #ffcf51;
+        --grass: #2e8660;
+      }
+      body {
+        margin: 0;
+        background: #afe3f6;
+        min-height: 100vh;
+      }
+      button {
+        font: inherit;
+        font-weight: 750;
+        color: inherit;
+        border: none;
+        background: none;
+        cursor: pointer;
+        padding: 0;
+        touch-action: manipulation;
+        transition:
+          transform 0.16s,
+          filter 0.16s;
+      }
+      button:focus-visible {
+        outline: 4px solid #19749a;
+        outline-offset: 3px;
+      }
+      button:active {
+        transform: translateY(3px) scale(0.96) !important;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      svg {
+        display: block;
+        overflow: visible;
+        pointer-events: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      b,
+      strong {
+        font-weight: 900;
+      }
+      #land {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        background: linear-gradient(#a9e4f8, #e6f8fc 58%, #ceeabd);
+      }
+      #land svg {
+        width: 100%;
+        height: 100%;
+      }
+      #defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: min(94%, 1240px);
+        margin: auto;
+        padding: 21px 0 10px;
+        gap: 8px;
+      }
+      .brand,
+      .tools,
+      .pill,
+      .main,
+      .bar,
+      .stack,
+      .row,
+      .center,
+      .tip,
+      .minor {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+      }
+      .brand {
+        font-size: clamp(22px, 2.1vw, 32px);
+        font-weight: 1000;
+        letter-spacing: 1px;
+        text-shadow: 0 2px white;
+        color: #443025;
+        gap: 6px;
+      }
+      .brand svg {
+        width: 51px;
+        height: 51px;
+        transform: rotate(-12deg);
+      }
+      .tools {
+        gap: 12px;
+      }
+      .pill,
+      .minor,
+      .main {
+        min-height: 46px;
+        padding: 0 17px;
+        border-radius: 27px;
+        background: var(--cream);
+        box-shadow: 0 4px #6648241c;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      .pill svg,
+      .minor svg {
+        width: 24px;
+        height: 24px;
+      }
+      .pill.sound {
+        width: 48px;
+        padding: 0;
+      }
+      .pill.sound.off {
+        color: #806d5f;
+      }
+      .main {
+        background: var(--gold);
+        border: 2px solid #fff3b7;
+        box-shadow: 0 5px #dc933b;
+        padding: 10px 27px;
+        font-size: 19px;
+      }
+      .minor {
+        background: #f2efdf;
+        box-shadow: 0 3px #dbd5c5;
+      }
+      #app {
+        width: min(94%, 1030px);
+        margin: auto;
+        padding-bottom: 36px;
+        text-align: center;
+      }
+      .ages {
+        display: flex;
+        justify-content: center;
+        width: fit-content;
+        margin: 10px auto 20px;
+        background: #fffdf6e8;
+        border: 3px solid #fffef7;
+        border-radius: 40px;
+        box-shadow: 0 5px #47889e22;
+        padding: 4px;
+        gap: 5px;
+      }
+      .ages button {
+        font-size: 17px;
+        letter-spacing: 0.2px;
+        padding: 12px 21px;
+        border-radius: 32px;
+        color: #726656;
+        line-height: 1.4;
+        min-height: 49px;
+      }
+      .ages button.on {
+        background: linear-gradient(#ffdb69, #ffca46);
+        color: #483420;
+        box-shadow:
+          inset 0 -3px #ffb23e,
+          0 2px 3px #dda53144;
+      }
+      .ages small {
+        font-size: 0.84em;
+        margin-left: 3px;
+      }
+      .title {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 13px;
+        margin: 0 auto 23px;
+        line-height: 1.23;
+        font-size: clamp(28px, 3.1vw, 44px);
+        letter-spacing: 2px;
+        color: #423326;
+        text-shadow: 0 3px white;
+        -webkit-text-stroke: 1px;
+      }
+      .title svg {
+        width: 40px;
+        height: 42px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px 23px;
+      }
+      .card {
+        border: 6px solid #fffef6;
+        border-radius: 29px;
+        background: #fffef6;
+        box-shadow:
+          0px 6px #5444251a,
+          0px 10px 20px #31717a18;
+        position: relative;
+        text-align: left;
+        min-width: 0;
+      }
+      .art {
+        position: relative;
+        overflow: hidden;
+        border-radius: 23px 23px 16px 16px;
+        aspect-ratio: 2/1;
+      }
+      .art svg {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.4s;
+      }
+      .cardInfo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px 8px 14px;
+        gap: 1px;
+      }
+      .cardInfo b {
+        display: block;
+        font-size: clamp(18px, 1.6vw, 23px);
+        letter-spacing: 0.4px;
+      }
+      .cardInfo span {
+        display: block;
+        color: #766959;
+        font-size: 14px;
+        margin-top: 3px;
+        font-weight: 550;
+      }
+      .play {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        box-shadow: inset 0 -4px #bc672e38;
+        background: var(--gold);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .play svg {
+        width: 22px;
+        height: 22px;
+        margin-left: 3px;
+      }
+      .stamp {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+        transform: rotate(10deg);
+        background: var(--cream);
+        border-radius: 50%;
+        padding: 4px;
+      }
+      .stamp svg {
+        width: 33px;
+        height: 33px;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover {
+          transform: translateY(-3px);
+          filter: brightness(1.025);
+        }
+        .card:hover .art svg {
+          transform: scale(1.06);
+        }
+      }
+      .board {
+        max-width: 820px;
+        margin: 16px auto 0;
+        background: #fffcf0;
+        border: 6px solid #fffef7;
+        border-radius: 35px;
+        padding: 20px 27px 24px;
+        box-shadow:
+          0 8px #66482419,
+          0 15px 40px #38767915;
+      }
+      .bar {
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .bar h2 {
+        font-size: 22px;
+      }
+      .dots {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        font-weight: bold;
+        font-size: 15px;
+        color: #856549;
+      }
+      .dots i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #e7decb;
+      }
+      .dots i.lit {
+        background: #f6ad34;
+      }
+      .bar button {
+        background: #efe8d7;
+        box-shadow: none;
+        font-size: 15px;
+        padding: 0 13px;
+        min-height: 42px;
+      }
+      .bar svg {
+        width: 20px;
+        height: 20px;
+      }
+      .ask {
+        font-size: clamp(21px, 2.15vw, 30px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 22px 0 18px;
+        line-height: 1.45;
+      }
+      .say {
+        background: #ffe397;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 45px;
+        height: 45px;
+      }
+      .say svg {
+        width: 25px;
+        height: 25px;
+      }
+      .stage {
+        position: relative;
+        min-height: 280px;
+        background: linear-gradient(#dbf3fa, #eef8d7);
+        border-radius: 25px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px 15px;
+        gap: 18px;
+        isolation: isolate;
+      }
+      .row {
+        flex-wrap: wrap;
+        width: 100%;
+        gap: 15px;
+      }
+      .stack {
+        flex-direction: column;
+      }
+      .choice {
+        flex: 0 1 170px;
+        max-width: 29%;
+        min-height: 82px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 5px;
+        background: #fffef9;
+        border: 3px solid white;
+        border-radius: 23px;
+        box-shadow: 0 5px #42342b1c;
+        font-size: 19px;
+      }
+      .choice svg {
+        width: min(100%, 113px);
+        aspect-ratio: 1;
+      }
+      .choice:disabled {
+        opacity: 0.45;
+        box-shadow: none;
+      }
+      .choice.yes,
+      .yes {
+        outline: 4px solid #62b580;
+        background: #e5ffe7;
+        animation: pop 0.4s;
+      }
+      .bigPic {
+        width: 150px;
+        max-width: 48%;
+        margin: auto;
+      }
+      .smallPic {
+        width: 72px;
+        max-width: 19%;
+      }
+      .bigPic svg,
+      .smallPic svg,
+      .piece svg,
+      .slot svg {
+        width: 100%;
+        aspect-ratio: 1;
+      }
+      .tip {
+        margin-top: 19px;
+        background: #f4eddc;
+        padding: 13px 17px;
+        border-radius: 17px;
+        font-size: 16px;
+        align-items: flex-start;
+        text-align: left;
+        justify-content: start;
+        color: #675543;
+        line-height: 1.7;
+      }
+      .tip b {
+        white-space: nowrap;
+        color: #82501e;
+      }
+      .feedback {
+        min-height: 50px;
+        margin-top: 17px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        color: #84572c;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .feedback:empty {
+        display: none;
+      }
+      .feedback .main {
+        font-size: 17px;
+        padding: 7px 22px;
+      }
+      .feedback.good {
+        color: #276447;
+      }
+      .actions {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 21px;
+      }
+      .bodypic {
+        position: relative;
+        width: min(100%, 350px);
+        aspect-ratio: 1;
+      }
+      .bodypic > svg {
+        width: 100%;
+      }
+      .hot {
+        position: absolute;
+        border-radius: 50%;
+        border: 2px dashed #fff;
+        background: #fff1;
+        box-shadow: 0 0 0 2px #55341045;
+        min-width: 43px;
+        min-height: 43px;
+        translate: -50% -50%;
+      }
+      .hot.yes {
+        background: #fff4;
+      }
+      .bad {
+        animation: shake 0.35s;
+      }
+      .slot,
+      .piece {
+        width: 83px;
+        max-width: 20%;
+        aspect-ratio: 1;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        background: #fffdf0b5;
+        font-size: 30px;
+      }
+      .piece {
+        background: #fffdf4;
+        box-shadow: 0 4px #a5876033;
+        padding: 6px;
+      }
+      .slot {
+        border: 2px dashed #86b0a4;
+      }
+      .tray {
+        background: #b07b4b38;
+        border-radius: 25px;
+        padding: 14px;
+        width: min(100%, 400px);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+      }
+      .tray > div {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #fff9e599;
+      }
+      .tray svg {
+        width: 100%;
+      }
+      .count {
+        min-width: 75px;
+        min-height: 59px;
+        border-radius: 20px;
+        background: #fffdf5;
+        font-size: 26px;
+        box-shadow: 0 4px #6b653733;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+      }
+      .count svg {
+        width: 49px;
+      }
+      .memory {
+        display: grid;
+        width: min(100%, 440px);
+        gap: 12px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .flip {
+        border-radius: 18px;
+        background: #ffce5c;
+        box-shadow: 0 4px #c68132;
+        aspect-ratio: 1.2;
+        display: grid;
+        place-items: center;
+      }
+      .flip svg {
+        width: 75%;
+      }
+      .flip.open {
+        background: #fff9e9;
+      }
+      .flip.match {
+        background: #b7eba7;
+        box-shadow: 0 4px #68ae79;
+      }
+      .splash {
+        width: min(100%, 420px);
+        padding: 8px;
+      }
+      .splash svg {
+        width: 100%;
+      }
+      .caption {
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .path {
+        width: min(85%, 340px);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+      }
+      .path > div {
+        aspect-ratio: 1;
+        background: #fff6cf;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+      }
+      .path svg {
+        width: 90%;
+      }
+      .path .rock {
+        background: #9ddba2;
+      }
+      .path .trail {
+        background: #ffda83;
+      }
+      .steer {
+        display: grid;
+        grid-template-columns: repeat(3, 58px);
+        gap: 6px;
+      }
+      .steer button {
+        background: #fffef5;
+        font-size: 28px;
+        border-radius: 16px;
+        height: 49px;
+        box-shadow: 0 3px #94724244;
+      }
+      .end {
+        padding: 14px 3%;
+      }
+      .end h1 {
+        font-size: 29px;
+      }
+      .end p {
+        margin: 10px auto;
+        max-width: 540px;
+        font-size: 18px;
+        line-height: 1.8;
+      }
+      .end .bigPic {
+        width: 127px;
+        animation: pop 0.5s;
+      }
+      .end .away {
+        margin: 22px auto 10px;
+        padding: 18px;
+        background: #e2f2d3;
+        border-radius: 19px;
+        max-width: 540px;
+        color: #345638;
+      }
+      .away h3 {
+        font-size: 20px;
+      }
+      .away p {
+        margin-bottom: 0;
+      }
+      dialog {
+        border: 0;
+        background: #fffdf4;
+        color: var(--ink);
+        border-radius: 28px;
+        width: min(92vw, 620px);
+        max-height: 85dvh;
+        padding: 22px;
+        box-shadow: 0 10px 45px #16372a2b;
+      }
+      dialog::backdrop {
+        background: #183f48a3;
+      }
+      dialog h3 {
+        font-size: 18px;
+        margin-top: 18px;
+        color: #317150;
+      }
+      dialog p {
+        line-height: 1.8;
+        margin-top: 6px;
+      }
+      dialog .bar {
+        position: sticky;
+        top: -22px;
+        background: #fffdf4;
+        padding: 7px 0;
+        z-index: 1;
+      }
+      .album {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 7px;
+        margin: 11px 0;
+      }
+      .album button {
+        background: #f5eddb;
+        border-radius: 18px;
+        padding: 4px;
+        position: relative;
+      }
+      .album svg {
+        width: 100%;
+      }
+      .blank svg {
+        opacity: 0.3;
+        filter: grayscale(1);
+      }
+      .pattern {
+        gap: 6px;
+      }
+      .pattern .slot {
+        width: 16%;
+      }
+      .drawing {
+        width: min(100%, 470px);
+        aspect-ratio: 1.65;
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        touch-action: none;
+        box-shadow: 0 3px #34888224;
+        background: #fff;
+      }
+      .drawing svg {
+        width: 100%;
+        height: 100%;
+      }
+      .picked {
+        outline: 4px solid #ffad28;
+      }
+      .exhibit {
+        font-size: 20px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .exhibit svg {
+        width: 78px;
+      }
+      .floaty {
+        animation: bob 3s ease-in-out infinite;
+      }
+      .round {
+        animation: appear 0.25s ease-out;
+      }
+      .burst {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 5;
+      }
+      .burst i {
+        position: absolute;
+        width: 12px;
+        height: 18px;
+        top: -20px;
+        border-radius: 4px;
+        animation: rain 2.4s forwards;
+      }
+      @keyframes rain {
+        to {
+          transform: translateY(110vh) rotate(510deg);
+        }
+      }
+      @keyframes bob {
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      @keyframes pop {
+        50% {
+          transform: scale(1.08);
+        }
+      }
+      @keyframes shake {
+        25% {
+          transform: rotate(-4deg);
+        }
+        75% {
+          transform: rotate(4deg);
+        }
+      }
+      @keyframes appear {
+        from {
+          opacity: 0.5;
+          transform: translateY(5px);
+        }
+      }
+      @media (max-height: 820px) and (min-width: 761px) {
+        #app {
+          max-width: 935px;
+        }
+        header {
+          padding: 12px 0 4px;
+        }
+        .ages {
+          margin: 3px auto 13px;
+        }
+        .title {
+          font-size: 34px;
+          margin-bottom: 16px;
+        }
+        .grid {
+          gap: 17px 21px;
+        }
+        .cardInfo {
+          padding: 7px 10px 5px;
+        }
+        .cardInfo b {
+          font-size: 20px;
+        }
+        .board {
+          margin-top: 5px;
+          padding: 15px 22px;
+        }
+        .ask {
+          margin: 12px auto;
+        }
+        .stage {
+          padding: 12px;
+        }
+        .bodypic {
+          width: 290px;
+        }
+      }
+      @media (max-width: 760px) {
+        header {
+          padding: 14px 0 9px;
+        }
+        .brand {
+          font-size: 22px;
+          gap: 3px;
+        }
+        .brand svg {
+          width: 38px;
+          height: 38px;
+        }
+        .tools {
+          gap: 7px;
+        }
+        .tools .pill {
+          min-height: 40px;
+          width: 40px;
+          padding: 0;
+        }
+        .tools .pill span {
+          display: none;
+        }
+        .tools svg {
+          width: 22px;
+          height: 22px;
+        }
+        .ages {
+          width: 100%;
+          gap: 0;
+          padding: 2px;
+          margin: 13px 0 16px;
+          border-width: 2px;
+        }
+        .ages button {
+          flex: 1;
+          font-size: clamp(13px, 3.6vw, 17px);
+          padding: 6px 0;
+          min-height: 45px;
+          letter-spacing: 0;
+        }
+        .ages small {
+          display: block;
+          font-size: 12px;
+          margin: 0;
+        }
+        .title {
+          font-size: 27px;
+          margin-bottom: 17px;
+          gap: 7px;
+        }
+        .title svg {
+          width: 28px;
+          height: 30px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 14px 12px;
+        }
+        .card {
+          border-width: 4px;
+          border-radius: 21px;
+        }
+        .art {
+          aspect-ratio: 1.56;
+          border-radius: 17px 17px 12px 12px;
+        }
+        .cardInfo {
+          padding: 8px 5px 6px 7px;
+        }
+        .cardInfo b {
+          font-size: clamp(15px, 4vw, 20px);
+          letter-spacing: 0;
+        }
+        .cardInfo span {
+          font-size: 12px;
+          margin-top: 2px;
+        }
+        .play {
+          width: 30px;
+          height: 30px;
+        }
+        .play svg {
+          width: 15px;
+          height: 15px;
+        }
+        .board {
+          padding: 10px 10px 17px;
+          margin-top: 9px;
+          border-radius: 24px;
+          border-width: 4px;
+        }
+        .bar h2 {
+          font-size: 18px;
+        }
+        .bar button {
+          padding: 0 11px;
+          font-size: 14px;
+        }
+        .dots i {
+          width: 10px;
+          height: 10px;
+        }
+        .stage {
+          padding: 16px 8px;
+          gap: 17px;
+          min-height: 254px;
+        }
+        .ask {
+          margin: 17px 0;
+        }
+        .choice {
+          font-size: 16px;
+          padding: 10px 3px;
+          border-radius: 18px;
+          flex-basis: 132px;
+          max-width: 31%;
+        }
+        .row {
+          gap: 8px;
+        }
+        .row:has(> .choice:nth-child(2):last-child) > .choice {
+          max-width: 46%;
+        }
+        .tip {
+          font-size: 15px;
+          margin-top: 16px;
+          gap: 8px;
+          padding: 12px;
+          display: block;
+        }
+        .tip b {
+          display: block;
+        }
+        .feedback {
+          font-size: 16px;
+          gap: 9px;
+          margin-top: 14px;
+        }
+        .main {
+          font-size: 17px;
+          padding: 9px 20px;
+        }
+        .minor {
+          font-size: 15px;
+        }
+        .count {
+          min-width: 57px;
+        }
+        .stamp svg {
+          width: 25px;
+          height: 25px;
+        }
+        .pattern {
+          gap: 4px;
+        }
+        .piece,
+        .slot {
+          border-radius: 13px;
+        }
+        .stage .caption {
+          font-size: 16px;
+        }
+        .album {
+          gap: 4px;
+        }
+        .album button {
+          border-radius: 12px;
+        }
+        .exhibit {
+          font-size: 17px;
+        }
+        .end p {
+          font-size: 16px;
+        }
+        .path {
+          width: 240px;
+        }
+      }
+      @media (max-width: 370px) {
+        .cardInfo .play {
+          display: none;
+        }
+        .title {
+          font-size: 23px;
+        }
+        .brand {
+          font-size: 19px;
+        }
+        .tools {
+          gap: 4px;
+        }
+        .bar h2 {
+          font-size: 16px;
+        }
+        .ages button {
+          font-size: 12px;
+        }
+        .board .bar button {
+          padding: 0 7px;
+        }
+        .choice {
+          font-size: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
 
-  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
-    background:rgba(11,16,32,.72);border-bottom:1px solid var(--line)}
-  .nav{display:flex;align-items:center;gap:14px;height:60px}
-  .logo{font-weight:800;letter-spacing:.5px;font-size:15px}
-  .logo span{color:var(--acc)}
-  .nav .sp{flex:1}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
-    border:1px solid var(--line);font-size:13.5px;font-weight:600;transition:.2s}
-  .btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.28)}
-  .btn-primary{background:linear-gradient(135deg,var(--acc),#ff9f68);color:#20160a;border:none}
-  .btn-ghost{background:rgba(255,255,255,.05)}
+      .guideitem {
+        width: 100%;
+        padding: 12px 5px;
+        border-bottom: 1px dashed #ebe0cf;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        font-weight: 500;
+        line-height: 1.7;
+        gap: 14px;
+      }
+      .guideitem svg {
+        width: 52px;
+        flex: none;
+      }
+      .guideitem b {
+        font-size: 17px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #846034;
+        padding: 12px 0;
+      }
+      .choice:disabled.yes {
+        opacity: 1;
+      }
+      .sequence .choice {
+        max-width: 21%;
+        font-size: 16px;
+      }
+      .sequence .choice span {
+        font-size: 15px;
+      }
+      .sil {
+        filter: brightness(0) opacity(0.67);
+      }
+      .memo {
+        width: 21%;
+        max-width: 120px;
+      }
+      .memo svg,
+      .fruit svg,
+      .brush svg {
+        width: 100%;
+      }
+      .pack .choice {
+        flex-basis: 29%;
+      }
+      .pack .choice svg {
+        max-width: 82px;
+      }
+      .tank {
+        width: min(96%, 390px);
+      }
+      .tank svg {
+        width: 100%;
+      }
+      #wet {
+        transition: transform 0.84s ease-in;
+      }
+      .fruit {
+        width: 13%;
+        max-width: 55px;
+      }
+      .brush {
+        width: 18%;
+        max-width: 56px;
+        aspect-ratio: 1;
+        background: whitesmoke;
+        border-radius: 13px;
+        padding: 3px;
+      }
+      .drawing {
+        cursor: crosshair;
+      }
+      .choice:disabled.yes {
+        opacity: 1;
+      }
+      .feedback.good span {
+        max-width: 540px;
+      }
+      .pack .yes:disabled {
+        opacity: 0.55;
+      }
+      .stage .row:empty {
+        display: none;
+      }
+      @media (max-width: 560px) {
+        .sequence .choice {
+          max-width: 42%;
+          min-height: 65px;
+        }
+        .sequence .choice svg {
+          max-width: 65px;
+        }
+        .sequence .choice span {
+          font-size: 15px;
+        }
+        .pack .choice svg {
+          max-width: 65px;
+        }
+        .memo {
+          width: 21%;
+        }
+        .smallPic {
+          width: 64px;
+        }
+        .brush {
+          max-width: 48px;
+        }
+        .stage .row .choice:only-child {
+          max-width: 80%;
+        }
+        .feedback.good span {
+          max-width: 100%;
+        }
+      }
 
-  .hero{padding:64px 0 34px;text-align:center}
-  .kicker{display:inline-block;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;
-    color:var(--acc2);border:1px solid rgba(76,201,240,.35);border-radius:999px;padding:5px 14px;margin-bottom:20px}
-  h1{font-size:clamp(34px,6.4vw,62px);line-height:1.12;font-weight:900;letter-spacing:-1px}
-  h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .lead{margin:16px auto 0;max-width:640px;color:var(--sub);font-size:16px}
-  .badges{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .tag{font-size:12px;color:var(--sub);background:rgba(255,255,255,.06);
-    border:1px solid var(--line);padding:5px 12px;border-radius:999px}
+      /* Navigation shared with the repository portal. */
+      a.card {
+        color: inherit;
+        text-decoration: none;
+        font-weight: 750;
+        touch-action: manipulation;
+      }
+      a:focus-visible {
+        outline: 4px solid #19749a;
+        outline-offset: 3px;
+      }
+      a.card {
+        display: block;
+        transition: transform 0.16s;
+      }
+      a.card:active {
+        transform: scale(0.98);
+      }
+      @media (hover: hover) {
+        a.card:hover {
+          transform: translateY(-3px);
+        }
+      }
+      .mode {
+        display: flex;
+        justify-content: center;
+        margin: 0 auto 8px;
+        gap: 24px;
+      }
+      .mode button {
+        font-size: 17px;
+        min-height: 43px;
+        padding: 4px 8px 8px;
+        color: #415f66;
+        position: relative;
+      }
+      .mode button[aria-pressed='true'] {
+        color: #332c20;
+      }
+      .mode button[aria-pressed='true']::after {
+        content: '';
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        background: #e38b27;
+        height: 4px;
+        bottom: 2px;
+        border-radius: 6px;
+      }
+      .skills {
+        border-radius: 30px;
+      }
+      .skills button {
+        padding: 10px 13px;
+        font-size: 16px;
+      }
+      .age-tag {
+        position: absolute;
+        left: 7px;
+        top: 7px;
+        background: #fffdf3ed;
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 14px;
+        color: #493524;
+      }
+      @media (max-width: 960px) {
+        .skills {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          width: min(100%, 565px);
+          border-radius: 22px;
+        }
+        .skills button {
+          min-height: 41px;
+          font-size: 15px;
+          padding: 5px;
+        }
+      }
+      @media (max-width: 760px) {
+        .mode {
+          margin: 0 auto 4px;
+        }
+        .mode button {
+          font-size: 16px;
+        }
+        .ages {
+          margin-top: 5px;
+        }
+        .skills {
+          margin: 4px auto 14px;
+        }
+        .skills button {
+          font-size: clamp(13px, 3.6vw, 16px);
+          padding: 5px 0;
+        }
 
-  .filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:38px 0 26px}
-  .chip{cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);
-    padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:.18s}
-  .chip:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
-  .chip.on{color:#20160a;background:linear-gradient(135deg,var(--acc),#ff9f68);border-color:transparent}
+        .age-tag {
+          font-size: 12px;
+          top: 4px;
+          left: 4px;
+          padding: 3px 7px;
+        }
+        .brand {
+          font-size: 20px;
+          white-space: nowrap;
+        }
+        .brand svg {
+          width: 34px;
+          height: 34px;
+        }
+        .tools {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 370px) {
+        .brand svg {
+          width: 27px;
+          height: 27px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .tools .pill {
+          width: 37px;
+          min-height: 37px;
+        }
+        .tools {
+          gap: 4px;
+        }
+      }
+      @media (max-width: 315px) {
+        header {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+      }
+      :root {
+        --safe-t: env(safe-area-inset-top, 0px);
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --safe-l: env(safe-area-inset-left, 0px);
+        --safe-r: env(safe-area-inset-right, 0px);
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+        min-height: 100svh;
+      }
+      .mode {
+        gap: clamp(10px, 3vw, 35px);
+      }
+      .mode button {
+        font-size: clamp(16px, 1.8vw, 20px);
+        padding: 6px 6px 9px;
+        min-height: 44px;
+        white-space: nowrap;
+      }
+      .mode [aria-pressed='true'] {
+        color: #59320c;
+      }
+      .mode button[aria-pressed='true']:after {
+        left: 2px;
+        right: 2px;
+      }
+      #voice-note {
+        position: fixed;
+        z-index: 10;
+        bottom: calc(var(--safe-b) + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 92vw;
+        background: #463325;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        pointer-events: none;
+      }
+      .cardInfo > div:first-child,
+      .ask span,
+      .bar h2 {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .card .art {
+        isolation: isolate;
+      }
+      .cardInfo b {
+        line-height: 1.35;
+      }
+      .cardInfo span {
+        line-height: 1.4;
+      }
+      .ages.classic {
+        width: min(610px, 100%);
+      }
+      .ages.classic button {
+        flex: 1;
+        white-space: nowrap;
+        padding-inline: 4px;
+      }
+      .ages button,
+      .pill,
+      .say,
+      .minor,
+      .bar button,
+      .brush,
+      .piece {
+        min-height: 44px;
+      }
+      .say {
+        min-width: 44px;
+      }
+      .hot {
+        min-width: 38px !important;
+        min-height: 36px !important;
+      }
+      #stage .choice svg {
+        max-height: clamp(72px, 18dvh, 124px);
+      }
+      #stage .brush {
+        min-width: 42px;
+      }
+      #stage .choice {
+        touch-action: manipulation;
+      }
+      .stage .bodypic {
+        width: min(100%, 350px, 45dvh);
+        min-width: min(100%, 235px);
+      }
+      .path {
+        width: min(80%, 300px, 38dvh);
+      }
+      footer {
+        text-align: center;
+        margin: 4px auto 22px;
+        font-size: 13px;
+      }
+      footer a {
+        color: #274728;
+        padding: 7px 15px;
+        border-radius: 20px;
+        text-decoration: none;
+        background: #fffff3ce;
+        font-weight: 650;
+      }
+      body.playing footer {
+        display: none;
+      }
+      @media (min-width: 761px) and (max-width: 1030px) {
+        .grid {
+          gap: 16px;
+        }
+        .cardInfo {
+          padding: 9px 7px;
+        }
+        .cardInfo b {
+          font-size: 18px;
+        }
+        .cardInfo span {
+          font-size: 13px;
+        }
+        .play {
+          width: 36px;
+          height: 36px;
+        }
+      }
+      @media (max-width: 760px) {
+        #land svg {
+          width: 165%;
+          margin-left: -31%;
+        }
+        .tools .pill {
+          width: 43px;
+          min-height: 43px;
+        }
+        .brand svg {
+          width: 39px;
+          height: 39px;
+        }
+        header {
+          padding: 10px 0 6px;
+        }
+        .ages {
+          margin: 4px auto 12px;
+        }
+        .title {
+          margin-bottom: 13px;
+        }
+        .ages.classic button {
+          font-size: clamp(13px, 3.6vw, 16px);
+        }
+        .cardInfo {
+          min-height: 60px;
+        }
+        .mode button {
+          font-size: 16px;
+        }
+        .play {
+          width: 27px;
+          height: 27px;
+        }
+        .cardInfo b {
+          font-size: clamp(14px, 3.9vw, 20px);
+        }
+        .cardInfo span {
+          font-size: clamp(12px, 3.1vw, 14px);
+        }
+        .ask {
+          font-size: clamp(18px, 4.8vw, 24px);
+          margin: 10px 0;
+        }
+        .board {
+          margin-top: 5px;
+        }
+        .stage {
+          min-height: 220px;
+        }
+        .stage .row .count {
+          flex-shrink: 1;
+        }
+      }
+      @media (max-width: 380px) {
+        .cardInfo .play {
+          display: none;
+        }
+        .tools {
+          gap: 3px;
+        }
+        .tools .pill {
+          width: 41px;
+        }
+        .cardInfo {
+          min-height: 54px;
+        }
+        .stage .row .main {
+          padding-inline: 13px;
+        }
+        .ages small {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 620px) and (max-height: 705px) {
+        .card .art {
+          aspect-ratio: 1.94;
+        }
+        .grid {
+          gap: 10px;
+        }
+        .title {
+          font-size: 23px;
+        }
+        .title svg {
+          height: 22px;
+        }
+        .ages button {
+          padding: 3px 0;
+        }
+        .cardInfo {
+          padding-top: 5px;
+          padding-bottom: 4px;
+        }
+        .stage {
+          gap: 10px;
+          padding: 10px 6px;
+        }
+        .bodypic {
+          max-width: 251px;
+        }
+        .tip {
+          padding: 10px 13px;
+          margin-top: 13px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 590px) {
+        body.playing header {
+          padding: 4px 0;
+          justify-content: flex-end;
+          position: absolute;
+          right: calc(var(--safe-r) + 3.8%);
+          top: calc(var(--safe-t) + 7px);
+          z-index: 4;
+          width: auto;
+        }
+        body.playing .brand,
+        body.playing .tools .pill span {
+          display: none;
+        }
+        body.playing .tools {
+          gap: 6px;
+        }
+        body.playing .tools .pill {
+          min-height: 38px;
+          width: 40px;
+          padding: 0;
+        }
+        body.playing .pill svg {
+          width: 21px;
+          height: 21px;
+        }
+        body.playing #app {
+          width: 97%;
+          padding-bottom: 8px;
+        }
+        body.playing .board {
+          display: grid;
+          grid-template-columns: minmax(150px, 34%) minmax(0, 1fr);
+          gap: 8px 13px;
+          max-width: none;
+          padding: 3px 10px 9px;
+          margin-top: 3px;
+          border-width: 4px;
+          border-radius: 21px;
+          align-items: center;
+        }
+        .board > .bar {
+          min-height: 42px;
+          grid-column: 1/-1;
+          margin-right: 142px;
+        }
+        .board > .bar h2 {
+          font-size: 17px;
+        }
+        .board > .bar .minor {
+          min-height: 38px;
+        }
+        .board > .ask {
+          grid-area: 2/1;
+          font-size: clamp(16px, 2.4vw, 22px);
+          margin: 0;
+          align-self: end;
+        }
+        .board > .stage {
+          grid-column: 2;
+          grid-row: 2/5;
+          min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 87px);
+          padding: 9px;
+          gap: 10px;
+        }
+        .stage .bodypic {
+          min-width: 0;
+          width: min(100%, 62dvh);
+        }
+        .board > .feedback {
+          grid-area: 3/1;
+          margin: 0;
+          gap: 4px;
+          line-height: 1.4;
+          font-size: 15px;
+        }
+        .board > .tip {
+          grid-area: 4/1;
+          margin: 0;
+          display: block;
+          font-size: 13px;
+          line-height: 1.45;
+          padding: 8px 10px;
+          align-self: start;
+        }
+        .board > .tip b {
+          display: block;
+        }
+        .stage .choice {
+          min-height: 56px;
+          max-width: 30%;
+          padding: 5px;
+          font-size: 15px;
+          border-radius: 17px;
+        }
+        .stage .row {
+          gap: 8px;
+        }
+        .stage .row .choice svg {
+          max-height: 17dvh;
+        }
+        .stage .sequence .choice {
+          max-width: 22%;
+          font-size: 14px;
+        }
+        .stage .sequence .choice span {
+          font-size: 13px;
+        }
+        .stage .row .choice:nth-last-child(2):first-child,
+        .stage .row .choice:nth-child(2):last-child {
+          max-width: 46%;
+        }
+        .stage .exhibit svg,
+        .stage .smallPic {
+          width: 43px;
+        }
+        .stage .bigPic {
+          width: 80px;
+          max-width: 24%;
+          margin: 0 auto;
+        }
+        .stage .count {
+          min-height: 44px;
+        }
+        .stage .tray {
+          width: min(100%, 65dvh);
+          padding: 6px;
+        }
+        .stage .memory {
+          width: min(91%, 93dvh);
+          gap: 8px;
+        }
+        .stage .tank,
+        .stage .splash {
+          width: min(98%, 68dvh);
+        }
+        .stage .path {
+          width: min(52%, 59dvh);
+        }
+        .stage:has(.path) {
+          flex-direction: row;
+        }
+        .stage .steer {
+          grid-template-columns: repeat(3, min(6vw, 50px));
+        }
+        .stage .steer button {
+          height: 41px;
+        }
+        .stage .drawing {
+          width: min(95%, 60dvh);
+        }
+        .stage:has(.drawing) {
+          display: grid;
+          grid-template-columns: 60% 1fr;
+        }
+        .stage:has(.drawing) .drawing {
+          grid-column: 1;
+          grid-row: 1/3;
+          width: 100%;
+        }
+        .stage .brush {
+          min-width: 32px !important;
+          width: 24%;
+          min-height: 32px;
+        }
+        .stage .slot {
+          max-width: 16%;
+          width: 48px;
+        }
+        .stage .main,
+        .stage .minor {
+          min-height: 41px;
+          padding: 5px 12px;
+          font-size: 16px;
+        }
+        body.playing .board.end {
+          display: block;
+          padding: 16px 10px;
+        }
+        .end .bigPic {
+          width: 70px;
+        }
+        .end h1 {
+          font-size: 22px;
+        }
+        .end .away {
+          margin-top: 10px;
+          padding: 10px;
+        }
+        .end p {
+          font-size: 16px;
+          margin: 3px auto;
+        }
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .card .art {
+          aspect-ratio: 2.14;
+        }
+        .cardInfo {
+          padding: 6px;
+          min-height: 50px;
+        }
+        .cardInfo b {
+          font-size: 16px;
+        }
+        .cardInfo span {
+          font-size: 12px;
+        }
+        .cardInfo .play {
+          width: 26px;
+          height: 26px;
+        }
+        header {
+          padding: 5px 0 3px;
+        }
+        .brand {
+          font-size: 21px;
+        }
+        .brand svg {
+          width: 38px;
+          height: 38px;
+        }
+        .mode,
+        .ages {
+          margin: 0 auto 7px;
+        }
+        .mode button,
+        .ages button {
+          font-size: 15px;
+          min-height: 38px;
+          padding: 4px 10px;
+        }
+        .ages small {
+          display: inline;
+        }
+        .ages {
+          width: auto;
+          max-width: 590px;
+        }
+        .ages button {
+          flex: auto;
+        }
+        .title {
+          font-size: 22px;
+          margin-bottom: 10px;
+        }
+        .title svg {
+          height: 22px;
+        }
+        #land svg {
+          width: 100%;
+          margin: 0;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 590px) and (max-width: 600px) {
+        .bar .dots {
+          display: none;
+        }
+        .board > .bar {
+          justify-content: start;
+        }
+        .board > .ask {
+          font-size: 16px;
+          flex-wrap: wrap;
+        }
+        .stage .row .choice {
+          max-width: 28%;
+        }
+        .stage .sequence .choice {
+          max-width: 21%;
+        }
+        .stage .row .choice svg {
+          max-height: 46px;
+        }
+        .stage .steer {
+          gap: 3px;
+        }
+        .cardInfo .play {
+          display: none;
+        }
+      }
+      @supports not (translate: -50% -50%) {
+        .hot {
+          transform: translate(-50%, -50%);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 590px) {
+        body.playing .board.end {
+          padding-top: 48px;
+        }
+        body.playing header {
+          margin: 0;
+        }
+        .board .ask .say {
+          flex: none;
+        }
+        .bar .dots {
+          white-space: nowrap;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 590px) and (max-width: 710px) {
+        .board .bar .dots {
+          display: none;
+        }
+      }
+      @media (max-width: 340px) {
+        .board .bar h2 {
+          font-size: 15px;
+        }
+        .board .bar .dots {
+          gap: 3px;
+          font-size: 12px;
+        }
+        .board .bar .dots i {
+          width: 8px;
+          height: 8px;
+        }
+        .board .bar button {
+          padding-inline: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg id="defs" aria-hidden="true"><defs id="lib"></defs></svg>
+    <div id="land" aria-hidden="true"></div>
+    <header>
+      <button class="brand" onclick="home()" aria-label="松果游乐园首页"></button>
+      <div class="tools"></div>
+    </header>
+    <main id="app"></main>
+    <dialog id="modal" aria-labelledby="modtitle"></dialog>
+    <footer>
+      <a href="https://github.com/ChaseTheThrill/html-mini-games">Chase the Thrill · GitHub</a>
+    </footer>
+    <div id="voice-note" role="status" hidden></div>
+    <script src="assets/mandarin.js"></script>
+    <script src="assets/voice.js"></script>
+    <script>
+      'use strict';
+      const $ = (s) => document.querySelector(s),
+        all = (s) => [...document.querySelectorAll(s)],
+        app = $('#app'),
+        modal = $('#modal');
+      const P = (d, f, s = 'none', w = 0) =>
+          '<path d="' +
+          d +
+          '" fill="' +
+          f +
+          '" stroke="' +
+          s +
+          '" stroke-width="' +
+          w +
+          '" stroke-linecap="round" stroke-linejoin="round"/>',
+        E = (x, y, a, b, f) =>
+          '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + f + '"/>',
+        C = (x, y, r, f) => E(x, y, r, r, f),
+        R = (x, y, w, h, r, f) =>
+          '<rect x="' +
+          x +
+          '" y="' +
+          y +
+          '" width="' +
+          w +
+          '" height="' +
+          h +
+          '" rx="' +
+          r +
+          '" fill="' +
+          f +
+          '"/>',
+        G = (s, t) => '<g transform="' + t + '">' + s + '</g>',
+        S = (s, v = '0 0 100 100', attr = '') =>
+          '<svg viewBox="' + v + '" aria-hidden="true" ' + attr + '>' + s + '</svg>',
+        L = (d, s, w = 4) => P(d, 'none', s, w),
+        I = (id, x = 0, y = 0, w = 100, rot = 0) =>
+          G(
+            '<use href="#a' + id + '"/>',
+            'translate(' + x + ' ' + y + ') scale(' + w / 100 + ') rotate(' + rot + ' 50 50)',
+          ),
+        pic = (id) => S(I(id)),
+        repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join(''),
+        a = {},
+        names = {},
+        def = (k, n, s) => {
+          a[k] = s;
+          names[k] = n;
+        };
+      const ink = '#473125',
+        wh = '#fffdf1',
+        orange = '#f48a39',
+        green = '#54ab65',
+        yellow = '#ffcb43',
+        blue = '#469fda',
+        red = '#ee6455',
+        pink = '#ff9e98';
+      function face(x, y, w, m = 'smile') {
+        return G(
+          E(-23, 5, 7, 4, pink) +
+            E(23, 5, 7, 4, pink) +
+            (m === 'happy'
+              ? L('M-20 0q5-9 10 0M10 0q5-9 10 0', ink, 3.6)
+              : [-15, 15].map((t) => E(t, 0, 3.4, 4.4, ink) + C(t + 1, -1.5, 1.2, wh)).join('')) +
+            (m === 'sad'
+              ? L('M-6 11Q0 3 6 11', ink, 3) + P('M18 4Q8 17 18 17Q26 17 18 4', '#74d1fc')
+              : m === 'scared'
+                ? E(0, 10, 4, 5, ink) + L('M-22 -7l9 -4M22 -7l-9 -4', ink, 3)
+                : m === 'angry'
+                  ? L('M-21 -9l11 5M21 -9l-11 5M-5 10q5-4 10 0', ink, 3.5)
+                  : m === 'happy'
+                    ? P('M-8 6Q0 8 8 6Q7 16 0 16Q-7 16-8 6', ink) + E(0, 13, 4, 2, '#fd8c7e')
+                    : L('M-5 6Q0 12 5 6', ink, 3)),
+          'translate(' + x + ' ' + y + ') scale(' + w + ')',
+        );
+      }
+      function animal(k, m = 'smile', full = false) {
+        let bunny = k === '兔',
+          cat = k === '猫',
+          bear = k === '熊',
+          f = bunny ? '#fffaf0' : cat ? '#ffad53' : bear ? '#bd7847' : '#ed7836',
+          light = bunny ? '#ffb1ae' : cat ? '#ff8371' : '#f4bb85';
+        let ears = bunny
+          ? [-1, 1]
+              .map((i) =>
+                G(
+                  E(0, 0, 10.5, 24, f) + E(0, 0, 5.8, 17, light),
+                  'translate(' + (50 + 16 * i) + ' 26) rotate(' + i * 12 + ')',
+                ),
+              )
+              .join('')
+          : bear
+            ? C(21, 27, 15, f) + C(79, 27, 15, f) + C(21, 27, 8, light) + C(79, 27, 8, light)
+            : P('M13 48Q6 3 16 8L41 26H59L84 8Q94 3 87 48', f) +
+              P('M18 36L16 17L32 30M82 36L84 17L68 30', light);
+        let head =
+          ears +
+          P('M9 61C9 38 27 24 50 24S91 38 91 61Q91 90 50 90T9 61', f) +
+          (cat
+            ? L('M41 27l1 8M51 26v10M61 28l-1 7', '#dc763d', 4) +
+              L('M18 60l-13-3M18 67L5 70M82 60l13-3M82 67l13 3', ink, 2.3)
+            : bear
+              ? E(50, 65, 18, 14, '#ffddaf')
+              : bunny
+                ? ''
+                : P('M10 54Q35 46 50 68Q65 46 90 54Q98 88 50 90Q2 88 10 54', wh)) +
+          face(50, 56, 1.09, m) +
+          (bunny || bear || !cat ? E(50, 60, bear ? 5 : 3, bear ? 3 : 2, ink) : '');
+        return full
+          ? E(50, 94, 32, 4, '#4b562d22') +
+              E(36, 89, 10, 8, f) +
+              E(64, 89, 10, 8, f) +
+              R(27, 56, 46, 33, 15, bear ? '#5cafd5' : '#f5a33b') +
+              R(36, 63, 28, 24, 7, bear ? '#308fbc' : '#ee7639') +
+              C(40, 69, 2, wh) +
+              C(60, 69, 2, wh) +
+              E(26, 73, 7, 10, f) +
+              E(74, 73, 7, 10, f) +
+              G(head, 'translate(13 0) scale(.74)')
+          : head;
+      }
+      for (let k of ['兔', '熊', '狐', '猫']) {
+        def(k, '小' + k, animal(k));
+        def(k + '仔', '小' + k, animal(k, 'happy', true));
+      }
+      for (let [k, n] of [
+        ['happy', '开心'],
+        ['sad', '难过'],
+        ['angry', '生气'],
+        ['scared', '害怕'],
+      ])
+        def(k, n, animal('熊', k));
+      names['狐'] = names['狐仔'] = '小狐狸';
+      names['猫仔'] = '小猫';
+      def(
+        'acorn',
+        '小松果',
+        G(
+          P('M13 43Q12 84 50 94Q88 84 87 43', '#dd7f37') +
+            E(50, 59, 34, 28, '#ffc074') +
+            face(50, 58, 0.92) +
+            L('M46 22Q45 12 55 6', '#754427', 8) +
+            P('M51 17Q51 0 83 4Q77 23 51 17', '#56a958') +
+            P('M8 39Q9 14 49 14Q91 14 92 39Q93 48 84 47H16Q7 48 8 39', '#885031') +
+            L('M18 34Q21 26 33 25', '#c88348', 5) +
+            L('M48 28l-2 6M65 26l4 6', '#b8753e', 4),
+          'rotate(6 50 50)',
+        ),
+      );
+      def(
+        'leaf',
+        '树叶',
+        P('M18 78Q-4 22 87 8Q100 99 18 78', '#67bb58') +
+          L('M10 90L70 28M44 56L45 32M33 66L62 65', '#318b49', 5),
+      );
+      def(
+        'apple',
+        '苹果',
+        P('M50 30C-3 6 3 91 39 92Q50 87 61 92C97 91 103 6 50 30', '#ed5748') +
+          L('M49 32Q50 19 41 10', '#824729', 6) +
+          P('M50 23Q52 4 79 9Q73 27 50 23', green) +
+          L('M23 48Q24 39 32 38', '#ffafa0', 6),
+      );
+      def(
+        'carrot',
+        '胡萝卜',
+        P('M53 24Q50 -4 61 7L69 23Q81 -1 86 12L80 25Q103 23 89 35L74 44', green) +
+          P('M16 94Q8 95 12 85Q30 11 53 20Q84 25 79 51Q73 69 16 94', '#ff9136') +
+          L('M35 36l14 9M22 58l11 8M57 71l-9 -9', '#e26929', 5),
+      );
+      def(
+        'berry',
+        '草莓',
+        P('M49 93Q6 65 13 35Q17 15 49 21Q82 15 87 35Q94 65 49 93', '#ed5562') +
+          P('M48 17L24 8L31 22L16 31L42 30L48 42L56 30L79 34L70 21L76 10L55 17L50 3', green) +
+          [31, 50, 69, 40, 60, 50]
+            .map((x, i) => E(x, i < 3 ? 48 : i === 5 ? 75 : 62, 2.5, 4, '#ffe5a8'))
+            .join(''),
+      );
+      def(
+        'sun',
+        '太阳',
+        repeat(12, (i) => G(R(46, 1, 8, 13, 4, '#ffa826'), 'rotate(' + i * 30 + ' 50 50)')) +
+          C(50, 50, 31, yellow) +
+          face(50, 48, 0.83, 'happy'),
+      );
+      def(
+        'flower',
+        '小花',
+        repeat(6, (i) => G(E(50, 23, 15, 20, '#fffdf0'), 'rotate(' + i * 60 + ' 50 50)')) +
+          C(50, 50, 21, yellow) +
+          face(50, 48, 0.55),
+      );
+      def(
+        'star',
+        '星星',
+        P('M50 6L64 34L94 38L72 59L77 90L50 75L23 90L28 59L6 38L36 34Z', yellow, '#ffbf43', 6) +
+          face(50, 48, 0.75),
+      );
+      def(
+        'heart',
+        '爱心',
+        P('M50 90C-42 32 33 -15 50 28C67 -15 142 32 50 90', '#f26a71') +
+          L('M19 36Q20 26 31 26', '#ffa6aa', 5),
+      );
+      def(
+        'ball',
+        '皮球',
+        C(50, 50, 43, '#f35e47') +
+          P('M15 25Q49 66 85 25Q96 44 92 57Q50 98 8 57Q5 41 15 25', '#ffda56') +
+          P('M8 57Q50 98 92 57Q77 106 34 90Q13 81 8 57', '#46a8d7') +
+          E(35, 23, 10, 5, '#fff8'),
+      );
+      def(
+        'cup',
+        '水杯',
+        L('M69 37H85Q103 64 69 68', '#327ead', 9) +
+          R(10, 22, 67, 66, 14, blue) +
+          E(43, 24, 33.5, 11, '#81dbf9') +
+          E(43, 24, 26, 6, '#357eb5') +
+          face(44, 52, 0.8),
+      );
+      def(
+        'drop',
+        '水滴',
+        P('M50 5C42 23 14 44 15 62C15 106 85 106 85 62C86 44 58 23 50 5', '#4dbafb') +
+          L('M26 54L36 38', '#b0edff', 6) +
+          face(50, 60, 0.86),
+      );
+      def(
+        'cloud',
+        '云朵',
+        P('M23 78C-3 78 -4 44 19 43C14 15 51 4 62 29C82 18 94 41 83 47C104 50 102 77 80 78Z', wh) +
+          face(50, 52, 0.85),
+      );
+      def(
+        'tree',
+        '小树',
+        R(43, 58, 14, 39, 5, '#9b622d') +
+          C(31, 49, 24, '#49a866') +
+          C(69, 49, 24, '#49a866') +
+          C(50, 30, 27, '#78c658') +
+          face(50, 48, 0.85),
+      );
+      def(
+        'sprout',
+        '小芽',
+        L('M50 88Q56 54 37 33', '#519e40', 7) +
+          P('M47 57Q8 59 6 16Q49 13 47 57', '#74be4b') +
+          P('M52 63Q49 26 96 25Q93 62 52 63', '#52ad58') +
+          E(50, 86, 42, 9, '#ab7651'),
+      );
+      def(
+        'seed',
+        '种子',
+        E(50, 77, 45, 14, '#a36b40') +
+          G(E(50, 55, 18, 25, '#e4b05d') + L('M42 42Q51 46 53 55', '#fff2c2', 5), 'rotate(30 50 55)'),
+      );
+      def(
+        'moon',
+        '月亮',
+        P('M69 9C20 -5 -15 59 30 85Q67 106 92 62Q29 72 69 9', '#ffcc50') +
+          L('M21 50q6 6 12 0M39 57q4 4 8 0', ink, 3),
+      );
 
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:18px;padding-bottom:56px}
-  .card{position:relative;display:flex;flex-direction:column;background:var(--card);
-    border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:.22s}
-  .card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.26);
-    box-shadow:0 18px 40px rgba(0,0,0,.42)}
-  .cover{height:132px;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative}
-  .cover::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 120%,rgba(255,255,255,.28),transparent 62%)}
-  .c1{background:linear-gradient(135deg,#4361ee,#4cc9f0)}
-  .c2{background:linear-gradient(135deg,#f72585,#ff8fa3)}
-  .c3{background:linear-gradient(135deg,#7209b7,#b5179e)}
-  .c4{background:linear-gradient(135deg,#0096c7,#06d6a0)}
-  .c5{background:linear-gradient(135deg,#ff9e00,#ff5400)}
-  .c6{background:linear-gradient(135deg,#3a0ca3,#4361ee)}
-  .c7{background:linear-gradient(135deg,#2dc653,#8ac926)}
-  .c8{background:linear-gradient(135deg,#ef476f,#ffd166)}
-  .c9{background:linear-gradient(135deg,#0fa3b1,#b5e48c)}
-  .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;flex:1}
-  .ttl{font-size:18px;font-weight:800}
-  .en{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc2);font-weight:700}
-  .desc{font-size:13.5px;color:var(--sub);flex:1}
-  .meta{display:flex;gap:6px;flex-wrap:wrap}
-  .mini{font-size:11.5px;color:var(--sub);background:rgba(255,255,255,.06);
-    border:1px solid var(--line);padding:3px 9px;border-radius:999px}
-  .acts{display:flex;gap:8px;margin-top:6px}
-  .play{flex:1;text-align:center;padding:10px;border-radius:12px;font-size:14px;font-weight:800;
-    background:linear-gradient(135deg,var(--acc),#ff9f68);color:#20160a}
-  .src{width:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;
-    border:1px solid var(--line);font-size:15px;color:var(--sub);background:rgba(255,255,255,.04)}
-  .src:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+      def(
+        'car',
+        '小车',
+        R(4, 44, 92, 32, 12, red) +
+          P('M19 48L33 24Q51 16 68 24L82 48', red) +
+          P('M27 44L37 28H47V44M53 28H64L75 44', '#c2edf4') +
+          C(24, 76, 13, ink) +
+          C(76, 76, 13, ink) +
+          C(24, 76, 6, wh) +
+          C(76, 76, 6, wh) +
+          C(87, 55, 5, yellow),
+      );
+      def(
+        'boat',
+        '小船',
+        P('M5 63H95L78 85H23Z', red) +
+          L('M46 60V8', '#976347', 5) +
+          P('M40 14L9 54H40', yellow) +
+          P('M52 19L86 54H52', wh) +
+          L('M9 89q10-9 20 0t20 0t20 0t20 0', blue, 6),
+      );
+      def(
+        'house',
+        '家',
+        R(16, 37, 68, 55, 6, '#ffe49a') +
+          P('M5 45L50 6L95 45Z', '#e86448', '#e86448', 6) +
+          C(50, 30, 7, wh) +
+          R(28, 56, 21, 36, 6, '#a46440') +
+          R(58, 56, 17, 19, 3, blue) +
+          C(43, 76, 2, yellow),
+      );
+      def(
+        'bag',
+        '背包',
+        L('M35 34V15Q50 1 65 15V34', '#805740', 8) +
+          R(9, 49, 82, 35, 9, '#db7242') +
+          R(15, 19, 70, 74, 17, '#ffa33d') +
+          R(24, 56, 52, 31, 8, '#ed6548') +
+          L('M30 65h40', wh, 4) +
+          I('star', 37, 24, 26),
+      );
+      def(
+        'book',
+        '绘本',
+        P('M4 21Q28 13 50 27Q72 13 96 21V87Q72 80 50 92Q28 80 4 87Z', '#569ed7') +
+          P('M8 16Q28 10 50 22Q72 10 92 16V78Q72 71 50 84Q28 71 8 78Z', wh) +
+          L('M50 22V83', '#e5d5b0', 3) +
+          I('apple', 11, 24, 36) +
+          L('M59 32h24M59 44h24M59 56h16', '#a1b4bd', 4),
+      );
+      def(
+        'tap',
+        '水龙头',
+        R(1, 24, 65, 17, 6, '#7898ae') +
+          R(26, 12, 10, 20, 3, '#7898ae') +
+          R(12, 7, 38, 9, 4, '#527696') +
+          L('M50 32H65Q79 32 79 51', '#7898ae', 17) +
+          R(65, 47, 28, 10, 4, '#5f829a') +
+          I('drop', 63, 59, 32) +
+          I('drop', 40, 47, 26),
+      );
+      def(
+        'soap',
+        '肥皂',
+        R(9, 42, 82, 44, 18, '#e47d8f') +
+          R(9, 34, 82, 40, 18, '#ffabb6') +
+          face(50, 51, 1) +
+          C(62, 22, 11, wh) +
+          C(82, 8, 7, wh) +
+          C(25, 24, 6, wh),
+      );
+      def(
+        'towel',
+        '毛巾',
+        R(9, 23, 80, 55, 5, '#648dcc') +
+          R(19, 13, 64, 76, 5, '#7dbcee') +
+          L('M20 70H82M20 78H82', wh, 4) +
+          I('flower', 32, 23, 38),
+      );
+      def(
+        'hat',
+        '帽子',
+        P('M17 59Q20 14 51 14Q82 14 83 59Z', '#ffb530') +
+          R(16, 47, 68, 13, 4, '#e86d3e') +
+          E(50, 63, 48, 12, '#ffcc42') +
+          I('flower', 48, 30, 34),
+      );
+      def(
+        'umbrella',
+        '雨伞',
+        L('M51 10V80Q49 103 34 85', ink, 6) +
+          P('M4 54Q8 13 50 14Q92 13 96 54Q81 44 69 54Q50 42 31 54Q17 44 4 54', red) +
+          P('M31 54Q32 27 50 14Q68 27 69 54Q50 42 31 54', yellow),
+      );
+      def(
+        'sock',
+        '袜子',
+        P('M34 10H78V67Q77 90 41 91H21Q-7 75 34 58Z', '#4ebabb') +
+          R(30, 8, 52, 18, 5, wh) +
+          I('star', 39, 29, 34) +
+          P('M15 69Q28 69 29 91Q3 91 15 69', yellow),
+      );
+      def(
+        'stone',
+        '石头',
+        P('M9 80Q-1 67 22 30L49 18L76 28L95 66L86 82H15', '#82969c') +
+          P('M14 58L23 32L49 20L74 29L63 47L41 54', '#b8c6cb') +
+          P('M63 47L76 28L95 66L86 81L73 81', '#657b84'),
+      );
+      def(
+        'block',
+        '木块',
+        P('M10 27L48 9L90 26L52 45Z', '#ffdd96') +
+          P('M10 27L52 45V94L10 76Z', '#f2af5f') +
+          P('M90 26L52 45V94L90 74Z', '#c88140') +
+          L('M16 42L36 51M21 66L45 76', '#ffce82', 3),
+      );
+      def(
+        'drum',
+        '小鼓',
+        R(10, 32, 80, 49, 12, '#e96147') +
+          L('M13 42L24 73L37 45L50 76L63 45L76 73L87 42', yellow, 5) +
+          E(50, 33, 40, 14, '#ffdc85') +
+          E(50, 32, 35, 10, wh) +
+          L('M20 5l20 22M80 5L60 27', '#a2673f', 5) +
+          C(40, 27, 7, blue) +
+          C(60, 27, 7, blue),
+      );
+      def(
+        'bell',
+        '铃铛',
+        C(50, 21, 11, orange) +
+          C(50, 79, 11, orange) +
+          P('M12 76Q25 58 25 41Q25 20 50 20Q75 20 75 41Q75 58 88 76Z', yellow) +
+          L('M12 76H88', orange, 7) +
+          face(50, 47, 0.7),
+      );
+      def(
+        'stick',
+        '响板',
+        G(
+          R(45, 19, 10, 75, 4, '#bf7749') + E(50, 31, 19, 26, red) + L('M32 27H68M32 36H68', yellow, 5),
+          'rotate(27 50 50)',
+        ),
+      );
+      def(
+        'kite',
+        '风筝',
+        L('M50 64Q85 83 47 92T20 82', '#a16637', 3) +
+          P('M50 4L85 32L50 77L15 32Z', red) +
+          P('M50 4L15 32H50V77L85 32H50Z', yellow),
+      );
+      def(
+        'cross',
+        '医药箱',
+        L('M33 27V13H67V27', '#37779a', 7) +
+          R(5, 24, 90, 62, 11, '#69b9da') +
+          R(41, 32, 18, 46, 2, wh) +
+          R(27, 46, 46, 18, 2, wh),
+      );
+      def(
+        'pot',
+        '锅',
+        R(1, 41, 98, 10, 5, ink) +
+          R(12, 35, 76, 49, 12, red) +
+          R(9, 27, 82, 10, 5, '#b64a39') +
+          R(40, 18, 20, 10, 4, ink) +
+          face(50, 54, 0.87),
+      );
+      def('stop', '停下来', C(50, 50, 45, '#ed5145') + R(19, 42, 62, 16, 5, wh));
+      def('go', '往前走', C(50, 50, 45, '#339c68') + L('M50 78V23L27 46M50 23L73 46', wh, 10));
+      def(
+        'pause',
+        '等一等',
+        C(50, 50, 45, '#e79525') + R(30, 27, 14, 46, 3, wh) + R(56, 27, 14, 46, 3, wh),
+      );
+      def('yes', '可以', C(50, 50, 44, '#55aa76') + L('M26 49l18 19l30 -37', wh, 10));
+      def('no', '不可以', C(50, 50, 44, red) + L('M30 30L70 70M70 30L30 70', wh, 9));
+      def(
+        'dance',
+        '学动作',
+        C(50, 22, 17, '#ffd5aa') +
+          face(50, 20, 0.42, 'happy') +
+          L('M43 61L31 87M57 61L73 86', '#537da9', 11) +
+          L('M15 24L39 48H61L86 24', '#e88346', 10) +
+          R(34, 39, 32, 28, 8, yellow) +
+          C(13, 22, 6, '#ffd5aa') +
+          C(87, 22, 6, '#ffd5aa'),
+      );
+      def(
+        'grand',
+        '奶奶',
+        C(51, 17, 14, '#b1a69c') +
+          C(50, 50, 39, '#b1a69c') +
+          C(50, 54, 34, '#ffd1a7') +
+          face(50, 55, 1) +
+          L(
+            'M24 54a11 11 0 1 1 22 0a11 11 0 1 1-22 0M54 54a11 11 0 1 1 22 0a11 11 0 1 1-22 0M46 54H54',
+            ink,
+            2.5,
+          ),
+      );
+      def(
+        'dad',
+        '爸爸',
+        R(12, 12, 76, 71, 30, ink) +
+          C(50, 55, 35, '#ffd0a0') +
+          face(50, 55, 1) +
+          P('M16 48Q41 40 42 27Q55 42 84 42L77 21L40 12L17 28', ink),
+      );
+      def(
+        'girl',
+        '小朋友',
+        C(16, 31, 14, ink) +
+          C(84, 31, 14, ink) +
+          C(50, 46, 38, ink) +
+          C(50, 54, 35, '#ffd1a7') +
+          face(50, 54, 1, 'happy') +
+          P('M15 43Q44 40 50 24Q57 38 85 43L79 26L45 10L20 23', ink) +
+          I('flower', 61, 9, 26),
+      );
+      def(
+        'mom',
+        '妈妈',
+        R(9, 8, 82, 84, 33, '#733f2b') +
+          C(50, 54, 34, '#ffd1a7') +
+          face(50, 54, 1) +
+          P('M13 51Q44 39 45 25Q56 43 88 42L78 20L37 11L16 27', '#733f2b'),
+      );
+      def(
+        'grandpa',
+        '爷爷',
+        C(50, 51, 39, '#aaa69e') +
+          C(50, 54, 35, '#ffd1a7') +
+          face(50, 55, 1) +
+          P('M50 63Q46 56 30 68Q45 73 50 66Q55 73 70 68Q54 56 50 63', '#aaa69e'),
+      );
+      def('help', '找大人', I('mom', -5, 0, 85) + I('girl', 47, 42, 56));
+      def('play', '开始', P('M25 13Q25 3 36 10L87 44Q96 50 87 56L36 90Q25 97 25 86Z', '#684322'));
+      def(
+        'speak',
+        '朗读',
+        P('M8 37H26L55 13V87L26 64H8Z', ink) + L('M67 34Q83 50 67 66M79 19Q107 50 79 81', ink, 7),
+      );
+      def('mute', '静音', P('M8 37H26L55 13V87L26 64H8Z', ink) + L('M67 37L91 63M91 37L67 63', ink, 7));
+      def(
+        'album',
+        '贴纸册',
+        R(12, 8, 76, 84, 14, '#ec8754') +
+          R(19, 14, 64, 74, 10, '#ffb567') +
+          I('star', 30, 24, 52) +
+          L('M7 29h16M7 50h16M7 72h16', ink, 6),
+      );
+      def('spark', '闪光', P('M50 1Q51 47 91 50Q51 53 50 99Q49 53 9 50Q49 47 50 1', yellow));
+      def('hill', '山坡', P('M0 100L48 25L100 100', '#89bf74') + P('M20 100L71 45L100 100', green));
+      def(
+        'door',
+        '门',
+        R(16, 5, 68, 90, 5, '#a86334') + R(24, 14, 52, 81, 3, '#e4984c') + C(66, 58, 5, yellow),
+      );
+      def('flowerpot', '开花', I('sprout', 2, 16, 96) + I('flower', 20, -4, 60));
+      def('sand', '沙滩', E(50, 74, 49, 18, '#f4c56a') + I('umbrella', 16, -1, 74, -18));
+      def(
+        'paint',
+        '调色板',
+        P('M82 78Q60 70 52 84Q38 103 14 72Q-10 20 48 8Q94 7 96 53Q96 76 82 78', '#edab62') +
+          C(74, 57, 10, wh) +
+          C(23, 50, 10, blue) +
+          C(39, 29, 10, red) +
+          C(63, 25, 10, yellow) +
+          C(31, 71, 9, green),
+      );
+      def(
+        'ruler',
+        '小路',
+        P('M5 86L63 16L95 26L39 96Z', '#efa54d') +
+          L('M55 27l13 5M44 39l8 3M34 51l13 5M24 63l8 3M14 75l13 5', ink, 3),
+      );
+      def(
+        'ice',
+        '冰块',
+        R(15, 16, 70, 70, 15, '#7bd3f3') +
+          R(22, 21, 56, 53, 11, '#aaecff') +
+          L('M27 39L39 27M31 52L53 30', wh, 5) +
+          face(54, 56, 0.8),
+      );
+      def(
+        'puddle',
+        '一摊水',
+        E(50, 72, 47, 15, '#59bdea') + E(41, 62, 27, 12, '#59bdea') + E(38, 63, 10, 3, '#b7f1ff'),
+      );
+      def(
+        'sleep',
+        '睡觉',
+        R(4, 58, 92, 31, 5, '#bb7e53') +
+          R(5, 29, 10, 60, 3, '#a16141') +
+          I('兔', 8, 7, 60, -45) +
+          R(43, 38, 53, 31, 10, '#839dee') +
+          I('star', 55, 38, 27),
+      );
+      def(
+        'plate',
+        '餐盘',
+        E(50, 58, 47, 33, wh) +
+          E(50, 56, 37, 24, '#d2e7e8') +
+          I('carrot', 18, 22, 59) +
+          I('apple', 43, 29, 44),
+      );
+      def(
+        'toybox',
+        '玩具箱',
+        I('ball', 4, 4, 55) +
+          I('car', 35, 4, 60) +
+          R(11, 46, 78, 43, 6, '#b87547') +
+          R(5, 42, 90, 10, 3, '#e09c5f') +
+          I('star', 34, 49, 32),
+      );
+      def(
+        'shop',
+        '小店',
+        R(11, 28, 78, 63, 4, '#ffe29e') +
+          R(21, 49, 34, 25, 2, blue) +
+          R(62, 48, 18, 43, 2, '#a55d36') +
+          repeat(5, (i) => R(5 + 18 * i, 11, 18, 32, 7, i % 2 ? wh : red)),
+      );
+      def('jump', '蹦蹦跳', I('兔仔', 9, -5, 82) + L('M25 94l-10 -9M75 94l10 -9M48 95v-9', orange, 5));
+      def(
+        'lamp',
+        '红绿灯',
+        R(25, 2, 50, 96, 17, '#41545c') +
+          C(50, 20, 12, red) +
+          C(50, 50, 12, yellow) +
+          C(50, 80, 12, '#60cb7d'),
+      );
+      def('flag', '终点', L('M25 91V9', ink, 6) + P('M28 10L88 27L28 51', red) + E(25, 92, 20, 4, green));
+      def(
+        'turn',
+        '轮流',
+        I('狐', 0, 0, 56) +
+          I('兔', 43, 36, 55) +
+          L('M13 54Q14 83 37 82L29 73M86 38Q86 13 59 14L68 22', green, 5),
+      );
+      def(
+        'map',
+        '地图',
+        P('M6 21L35 10L65 21L94 10V80L65 91L35 80L6 91Z', '#fff2bf') +
+          L('M16 69Q33 47 47 63T78 36', '#639f6a', 5) +
+          I('flag', 58, 8, 36) +
+          I('house', 1, 41, 36),
+      );
+      for (let [id, c] of [
+        ['r', red],
+        ['b', blue],
+        ['y', yellow],
+      ]) {
+        def(id + 'o', { r: '红', b: '蓝', y: '黄' }[id] + '圆形', C(50, 50, 39, c));
+        def(id + 's', { r: '红', b: '蓝', y: '黄' }[id] + '方形', R(14, 14, 72, 72, 10, c));
+      }
+      $('#lib').innerHTML =
+        Object.entries(a)
+          .map(([id, s]) => '<g id="a' + id + '">' + s + '</g>')
+          .join('') +
+        '<filter id="shade" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="2" flood-color="#49301c" flood-opacity=".12"/></filter>';
+      function cloud(x, y, w) {
+        return G(
+          E(0, 0, 100, 19, '#ffffffa8') +
+            C(-40, -11, 25, '#ffffff90') +
+            C(-5, -24, 36, '#ffffff90') +
+            C(36, -12, 28, '#ffffff90'),
+          'translate(' + x + ' ' + y + ') scale(' + w + ')',
+        );
+      }
+      function pine(x, y, h, c) {
+        return G(
+          R(-6, 65, 12, 42, 4, '#957343') +
+            P(
+              'M0 0Q-8 0 -24 33L-17 33L-36 61L-26 61L-45 89Q-43 94 0 94T45 89L26 61L36 61L17 33L24 33Q8 0 0 0',
+              c,
+            ) +
+            P('M0 0L0 94Q43 94 45 89L26 61L36 61L17 33L24 33Q8 0 0 0', '#215e5722'),
+          'translate(' + x + ' ' + y + ') scale(' + h / 100 + ')',
+        );
+      }
+      function landscape() {
+        $('#land').innerHTML = S(
+          cloud(160, 189, 1.3) +
+            cloud(1285, 232, 1.7) +
+            cloud(928, 57, 0.73) +
+            cloud(450, 340, 1.7) +
+            I('sun', 1147, 98, 108) +
+            P('M0 581Q124 358 350 539T850 491Q1200 249 1440 518V1000H0', '#99d5be') +
+            P('M0 501Q176 418 400 695Q701 316 1012 624Q1256 410 1440 461V1000H0', '#86c9ab') +
+            repeat(25, (i) => pine(60 * i, 490 + ((i * 79) % 140), 120 + ((i * 87) % 110), '#67b29a')) +
+            P('M0 640Q218 542 538 728Q980 533 1440 600V1000H0', '#c0e18b') +
+            pine(48, 324, 397, '#439977') +
+            pine(164, 514, 231, '#60b375') +
+            pine(1397, 337, 377, '#3d997a') +
+            pine(1268, 492, 252, '#62ab77') +
+            P('M0 692Q301 646 619 829Q1146 601 1440 706V1000H0', '#a1d274') +
+            P('M0 790Q229 746 624 907Q1256 749 1440 778V1000H0', '#83c667') +
+            repeat(42, (i) =>
+              I('flower', (i * 311) % 1440, 754 + ((i * 89) % 245), 13 + ((i * 29) % 26)),
+            ) +
+            repeat(24, (i) =>
+              I(
+                'leaf',
+                ((i * 401) % 1480) - 20,
+                871 + ((i * 57) % 154),
+                40 + ((i * 19) % 90),
+                i % 2 ? -72 : 14,
+              ),
+            ) +
+            I('flower', 43, 864, 69) +
+            I('flower', 1326, 915, 62),
+          '0 0 1440 1000',
+          'preserveAspectRatio="none"',
+        );
+      }
+      landscape();
 
-  section.about{border-top:1px solid var(--line);padding:44px 0}
-  .about h2{font-size:22px;margin-bottom:14px}
-  .about p{color:var(--sub);font-size:14.5px;max-width:760px}
-  .about code{background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;font-size:13px;color:var(--acc)}
+      const ages = ['2.5–3', '3–3.5', '3.5–4', '4–4.5', '4.5–5'],
+        worlds = ['你好，小森林！', '小镇里的朋友', '森林探险家', '奇妙实验室', '我有好办法！'],
+        goals = [
+          '认识自己，表达需要，试着自己做',
+          '认识亲友和物品，学会轮流与分类',
+          '猜一猜，试一试，说说发生了什么',
+          '试着换个规则、控制动作、与人合作',
+          '做计划、找办法、讲出自己的想法',
+        ];
+      // [名称, 能力提示, 玩法, 插图, 陪玩提示, 线下延伸, 固定链接名, 能力分类, 起始月龄]
+      const games = [
+        [
+          '小兔找五官',
+          '身体认知 · 听指令',
+          'body',
+          '兔',
+          '把手指放到自己的脸上示范，再让孩子找。指对了就说出部位和用途。',
+          '面对面玩小镜子。你摸鼻子，孩子照做，再请孩子出题。',
+          'bunny-face',
+          'language motion',
+          30,
+        ],
+        [
+          '我想要什么',
+          '语言表达 · 生活',
+          'quiz',
+          'cup',
+          '等孩子先指，再帮他接成一句话，例如“我渴了，想喝水”。',
+          '把水杯和绘本放在面前，轮流说“我想要……”，请对方递过来。',
+          'my-needs',
+          'language life',
+          30,
+        ],
+        [
+          '小兔的午餐',
+          '数量感知 · 点数',
+          'count',
+          'carrot',
+          '每放一根就一起数一下。孩子不想说数字，也可以伸出手指。',
+          '吃饭前给每人放一把勺子，一起看看有没有漏掉谁。',
+          'rabbit-lunch',
+          'logic',
+          30,
+        ],
+        [
+          '小熊的表情',
+          '情绪识别 · 表达',
+          'mood',
+          'happy',
+          '请孩子模仿表情。接着问“你有过这种感觉吗？”不想说也没关系。',
+          '你们轮流做表情，猜完问对方“你希望我陪你，还是给你一点时间？”',
+          'bear-faces',
+          'social language',
+          30,
+        ],
+        [
+          '跟着动物动',
+          '大动作 · 模仿',
+          'act',
+          'jump',
+          '先把设备放稳，清出平坦防滑的空间，成人在旁示范。坐着模仿也可以。',
+          '孩子当领队，家长学他的动作。随时可以停下来喝水、休息。',
+          'animal-moves',
+          'motion',
+          30,
+        ],
+        [
+          '洗手泡泡屋',
+          '生活自理 · 顺序',
+          'seq',
+          'soap',
+          '在空中跟着演一遍。选错了就问“现在手上还有泡泡吗？”',
+          '到洗手台实做一次。一起认真搓洗手心、手背、指缝和指尖，再冲净擦干。',
+          'wash-hands',
+          'life logic',
+          30,
+        ],
+        [
+          '小禾的家人',
+          '亲属关系 · 称呼',
+          'quiz',
+          'grand',
+          '先指一指小禾，再从她的角度解释称呼。也可以换成家里的实际叫法。',
+          '拿出一张家人照片，轮流介绍一个人和自己是什么关系。',
+          'family-tree',
+          'social language',
+          36,
+        ],
+        [
+          '房间整理师',
+          '物品分类 · 自理',
+          'sort',
+          'toybox',
+          '孩子负责找，你负责收。每放好一件，说说为什么把它放在这里。',
+          '用两个篮子把干净袜子和玩具分开。交换角色，请孩子检查。',
+          'tidy-room',
+          'life logic',
+          36,
+        ],
+        [
+          '花园小火车',
+          '观察 · 找规律',
+          'pattern',
+          'flower',
+          '从左到右把小图案念出节拍。可以先遮住问号，听听哪一组在重复。',
+          '你拍手、孩子拍腿，轮流重复。请孩子发明一种新节奏。',
+          'garden-train',
+          'logic',
+          36,
+        ],
+        [
+          '一起玩好吗',
+          '社交 · 身体边界',
+          'role',
+          'turn',
+          '家长扮小伙伴，孩子可以说、指或演。选完先听他解释，再交换角色。',
+          '用一个球练习借用和轮流。听到“不想借”时，一起想想还能玩什么。',
+          'take-turns',
+          'social life',
+          36,
+        ],
+        [
+          '谁的影子',
+          '形状 · 空间观察',
+          'shadow',
+          'kite',
+          '沿着影子用手指描一圈，找轮子、尖角或小把手。',
+          '借着室内灯光在墙上做手影。手张开和握拳时，影子有什么变化？',
+          'shadow-match',
+          'science',
+          36,
+        ],
+        [
+          '出门带什么',
+          '工作记忆 · 计划',
+          'memory',
+          'bag',
+          '先一起念清单，再盖住。孩子卡住时可以重新看，不催、不计时。',
+          '去楼下散步前，请孩子挑两样要带的物品，出门前共同核对。',
+          'pack-a-bag',
+          'memory life',
+          36,
+        ],
+        [
+          '水上实验站',
+          '物理探索 · 预测',
+          'water',
+          'boat',
+          '先猜再看。猜得不一样也保留这次发现，问问孩子注意到了什么。',
+          '大人全程伸手可及，用浅盆试大木块和大石头。用完立即倒干水。',
+          'sink-or-float',
+          'science',
+          42,
+        ],
+        [
+          '种子的旅行',
+          '自然观察 · 因果',
+          'seq',
+          'sprout',
+          '先让孩子说出每幅图的变化，再问“如果长时间没有水，会怎么样？”',
+          '一起照看一盆植物，隔几天画一幅图，看看叶子有什么变化。',
+          'seed-story',
+          'science logic',
+          42,
+        ],
+        [
+          '森林打击乐',
+          '节奏 · 听觉记忆',
+          'beat',
+          'drum',
+          '先看亮起的顺序，也可以听音效。成人拍手，孩子按图案回应。',
+          '一个人拍两三下桌子，另一个人跟着拍。交换领奏，慢一点也没关系。',
+          'forest-rhythm',
+          'memory art motion',
+          42,
+        ],
+        [
+          '抱抱小伙伴',
+          '共情 · 解决冲突',
+          'role',
+          'heart',
+          '试着用小动物的语气表演，先问孩子怎么想，再读选项。',
+          '玩偶摔倒了。先问它需要什么，再试着说“我可以怎么帮你？”',
+          'kind-friends',
+          'social',
+          42,
+        ],
+        [
+          '森林翻翻乐',
+          '空间记忆 · 轮流',
+          'pairs',
+          'leaf',
+          '每人翻两张。边翻边说“左上角”“右下角”，一起找到所有好朋友。',
+          '用三双袜子打乱配对，请孩子说说他根据什么找到了另一只。',
+          'forest-pairs',
+          'memory',
+          42,
+        ],
+        [
+          '故事小剧场',
+          '想象力 · 复述',
+          'story',
+          'book',
+          '每一页让孩子选图、你接一句。停下来等孩子补充声音、地点或原因。',
+          '把故事说给玩偶听。你故意换一个角色，看看能编出什么新结局。',
+          'story-stage',
+          'language art',
+          42,
+        ],
+        [
+          '小车下山啦',
+          '斜坡 · 比较实验',
+          'ramp',
+          'car',
+          '每次只改变出发高度，先让孩子猜。比较的是同一辆车在同一条路上的表现。',
+          '用结实纸板搭低缓的坡，试同一辆玩具车。地面换成毛巾后会有什么变化？',
+          'car-ramp',
+          'science',
+          48,
+        ],
+        [
+          '规则变变变',
+          '灵活思维 · 分类',
+          'switch',
+          'ro',
+          '每次先念规则，指一指颜色或形状。刚换规则时可以慢一些。',
+          '先按颜色整理积木，再把同一组积木按形状重新整理。',
+          'rule-switch',
+          'logic memory',
+          48,
+        ],
+        [
+          '野餐分水果',
+          '公平分享 · 合作',
+          'share',
+          'apple',
+          '一人负责给小兔分，一人负责给小熊分。可以轮流拿，也可以最后调匀。',
+          '摆出四个玩具水果，换成三个人分。问问大家觉得怎样分比较合适。',
+          'picnic-share',
+          'logic social',
+          48,
+        ],
+        [
+          '小熊慢慢来',
+          '情绪调节 · 自主选择',
+          'calm',
+          'cloud',
+          '先承认情绪，再问是否想一起试。自然呼吸，不用憋气，随时可以停。',
+          '平静时一起找个舒服的角落。问“下次着急时，你希望我怎么陪你？”',
+          'calm-bear',
+          'social',
+          48,
+        ],
+        [
+          '森林信号灯',
+          '动作控制 · 听规则',
+          'act',
+          'lamp',
+          '只在室内空地玩。先原地踏步，再随图停下。这里的口令只用于游戏。',
+          '家长用手势当信号灯，孩子原地踏步和停住。再换孩子发口令。',
+          'traffic-lights',
+          'motion memory',
+          48,
+        ],
+        [
+          '会开花的画',
+          '图案创作 · 审美',
+          'draw',
+          'paint',
+          '轮流在画布上点一下。可以排成规律，也可以让花朵自由生长。',
+          '用纸笔画一座花园。孩子画一笔，大人接一笔，一起给它取个名字。',
+          'flower-art',
+          'art motion',
+          48,
+        ],
+        [
+          '小兔送信',
+          '空间规划 · 纠错',
+          'maze',
+          'map',
+          '先用手指比划一条路，再点方向键。撞到树了，问“还可以往哪走？”',
+          '在地面用纸标出路线，孩子指挥，大人按口令走，途中不放绊脚物。',
+          'mail-maze',
+          'logic',
+          54,
+        ],
+        [
+          '我的一天',
+          '时间顺序 · 叙事',
+          'seq',
+          'sun',
+          '按给出的故事线索排。排好后让孩子用“先、接着、最后”讲一次。',
+          '睡前轮流说今天的三件事，再说说明天想先做什么。',
+          'my-day',
+          'language life',
+          54,
+        ],
+        [
+          '松果小商店',
+          '数量增减 · 推理',
+          'math',
+          'shop',
+          '一个人当店员，一个人当客人。让孩子用摆放和拿走的方式找答案。',
+          '用几件大玩具开店。你买走两个，又送回来一个，请店员数一数。',
+          'acorn-shop',
+          'logic',
+          54,
+        ],
+        [
+          '安全小卫士',
+          '安全求助 · 边界',
+          'role',
+          'help',
+          '和孩子排练一句清晰的求助语。告诉孩子，保护孩子是大人的责任。',
+          '在家模拟商场走散，练习向服务台工作人员求助。只在家练习家长电话，无需输入。',
+          'stay-safe',
+          'life social',
+          54,
+        ],
+        [
+          '小小采购员',
+          '计划执行 · 记忆',
+          'memory',
+          'berry',
+          '先商量怎么记，例如按食物和用品分组。核对时让孩子自己发现遗漏。',
+          '一起画一张购物清单，到店后由孩子找物品，家长负责安全和付款。',
+          'shopping-list',
+          'memory life',
+          54,
+        ],
+        [
+          '我的故事岛',
+          '合作创作 · 表达',
+          'draw',
+          'house',
+          '孩子摆角色，家长添场景。每放一张图，说一句“后来发生了什么”。',
+          '你讲故事开头，孩子决定结局。把最喜欢的一幕画在纸上。',
+          'story-island',
+          'art language',
+          54,
+        ],
+      ];
+      const quiz = {
+        1: [
+          ['口渴了，想要哪一个？', 'cup', 'ball', '我想喝水，请给我水杯。'],
+          ['下雨了，拿什么挡雨？', 'umbrella', 'book', '下雨了，我想撑伞。'],
+          ['想用脚踢球，你选哪一个？', 'ball', 'cup', '我想和你踢球。'],
+          ['想听故事，拿哪一个？', 'book', 'sock', '请给我讲个故事吧。'],
+        ],
+        6: [
+          ['我是小禾。爸爸的妈妈是我的谁？', 'grand', 'mom', 'dad', '爸爸也会叫她妈妈，我叫她奶奶。'],
+          ['爸爸的爸爸是我的谁？', 'grandpa', 'dad', 'grand', '我叫他爷爷。'],
+          ['奶奶的儿子，也是我的家长。他是谁？', 'dad', 'grandpa', 'mom', '这是我的爸爸。'],
+          ['谁是爸爸妈妈的女儿小禾？', 'girl', 'grand', 'mom', '对呀，小禾就是我！'],
+        ],
+        3: [
+          ['收到了礼物，小熊正笑呢！', 'happy', 'sad', '笑起来，眼睛弯弯的。'],
+          ['小熊掉眼泪了，找找难过的脸。', 'sad', 'angry', '难过的时候，可以找人陪陪。'],
+          ['小熊皱着眉，生气了。', 'angry', 'happy', '可以说“我生气了，先停一下”。'],
+          ['听到雷声，小熊有点害怕。', 'scared', 'happy', '害怕的时候，可以和大人说。'],
+        ],
+      };
+      const roles = {
+        9: [
+          [
+            'ball',
+            '也想玩朋友手里的球，怎么开口？',
+            'turn|能轮流玩吗',
+            'stop|直接抢过来',
+            '先问一问，再听听朋友怎么说。',
+            '直接抢，朋友可能会难过。试着先问一句。',
+          ],
+          [
+            'grand',
+            '不想被亲亲，你可以怎么做？',
+            'stop|说不想亲亲',
+            'sad|只能忍着',
+            '你可以拒绝，也可以挥手打招呼。',
+            '你可以说不。大人也要尊重你的身体。',
+          ],
+          [
+            '兔',
+            '朋友不想借小车给你。',
+            'kite|先玩别的',
+            'angry|硬要拿走',
+            '朋友可以说不，你也可以选别的玩具。',
+            '听见别人说“不”，先停下来。',
+          ],
+        ],
+        15: [
+          [
+            'sad',
+            '小熊哭了，想抱抱它，先怎么做？',
+            'heart|先问问它',
+            'turn|直接抱住',
+            '“你想抱抱，还是想让我坐在旁边？”',
+            '关心它，也要先听听它愿不愿意。',
+          ],
+          [
+            'block',
+            '不小心碰倒了小兔的积木。',
+            'help|一起修好',
+            'door|悄悄走掉',
+            '“对不起，我能和你一起重新搭吗？”',
+            '小兔还在难过，试着跟它说句话。',
+          ],
+          [
+            'angry',
+            '朋友很生气，说想自己待一会儿。',
+            'pause|给它空间',
+            'bell|一直催它',
+            '“好，我就在附近，需要我就叫我。”',
+            '先听一听，它想安静一会儿。',
+          ],
+        ],
+        27: [
+          [
+            'shop',
+            '在商场找不到爸爸妈妈，附近有服务台。',
+            'help|找工作人员',
+            'car|自己去车库',
+            '停在安全处，请服务台工作人员联系家长，不跟人离开。',
+            '停车场有车，先留在安全处，请工作人员帮助。',
+          ],
+          [
+            'door',
+            '有人说爸妈让他来接你，你没听说过。',
+            'stop|留在老师身边',
+            'go|马上跟他走',
+            '请老师直接和家长确认，确认前留在老师身边。',
+            '即使是认识的人，也要先让老师和家长核实。',
+          ],
+          [
+            'scared',
+            '有人碰你让你不舒服，还要你保密。',
+            'help|告诉信任的大人',
+            'pause|替他保密',
+            '尽量离开，告诉信任的大人，直到有人帮助你。这不是你的错。',
+            '让你不舒服的事可以告诉大人。即使当时没能拒绝，也不是你的错。',
+          ],
+          [
+            'lamp',
+            '到了路口，绿灯亮了，怎么过街？',
+            'help|牵大人确认安全',
+            'go|自己冲过去',
+            '牵好大人的手，等大人确认车辆停让，再走人行横道。',
+            '绿灯也要和大人一起看清路况。',
+          ],
+        ],
+      };
+      const seqs = {
+        5: [
+          ['drop', '打湿'],
+          ['soap', '抹皂搓洗'],
+          ['tap', '清水冲净'],
+          ['towel', '擦干'],
+        ],
+        13: [
+          ['seed', '种子'],
+          ['sprout', '发芽'],
+          ['flowerpot', '开花'],
+          ['apple', '结果'],
+        ],
+        25: [
+          ['sun', '早上起床'],
+          ['bag', '背包上学'],
+          ['house', '傍晚回家'],
+          ['sleep', '晚上睡觉'],
+        ],
+      };
+      const acts = {
+        4: [
+          ['兔仔', '小兔蹦一蹦', '双脚轻轻跳，或用两只手在腿上跳。'],
+          ['tree', '小树长高啦', '慢慢举起双手，和大人比比谁的树高。'],
+          ['猫仔', '小猫轻轻走', '原地轻轻踏步，试试不发出声音。'],
+          ['狐仔', '狐狸摇尾巴', '站稳或坐好，轻轻左右摆一摆。'],
+        ],
+        22: [
+          ['go', '绿灯亮了，原地踏步', '一家人一起走起来。'],
+          ['stop', '红色，停住！', '稳稳停住，像棵小树。'],
+          ['pause', '黄灯亮了', '把手慢慢举高，再慢慢放下。'],
+          ['go', '绿灯亮了，原地踏步', '这次请孩子领队。'],
+          ['stop', '红色，停住！', '最后一起摆个喜欢的造型。'],
+        ],
+      };
+      const palettes = [
+        ['#ffcf88', '#ffeebd', '#f7ae66'],
+        ['#9adeee', '#daf6f7', '#80cdaa'],
+        ['#b9e58f', '#e9f5b1', '#91cb6b'],
+        ['#ffbdba', '#ffe7cd', '#ffaea0'],
+        ['#98dfee', '#e0f6fc', '#92d07e'],
+        ['#b7b9ee', '#e7ddff', '#9998d6'],
+      ];
+      function meadow(t) {
+        return (
+          R(0, 0, 320, 160, 0, t[0]) +
+          P('M0 74Q63 33 177 76T320 54V160H0', t[1]) +
+          P('M0 135Q83 91 164 123T320 102V160H0', t[2]) +
+          repeat(12, (i) => E(12 + i * 28, 138 + ((i * 29) % 20), 6, 2, '#fff5'))
+        );
+      }
+      function cover(i) {
+        let t = palettes[i % 6],
+          k = games[i][3],
+          f = (key, x, y, w, r = 0) => I(key, x, y, w, r),
+          base = meadow(t),
+          art = '',
+          decor = I('spark', 43, 28, 21) + I('spark', 256, 58, 16) + I('spark', 231, 14, 26);
+        if (i === 0)
+          art =
+            f('leaf', 0, 79, 81, -65) +
+            f('leaf', 238, 78, 85) +
+            f('兔仔', 70, 3, 181, -7) +
+            f('flower', 36, 100, 49) +
+            f('flower', 236, 117, 32) +
+            f('flower', 268, 104, 40);
+        else if (i === 1)
+          art =
+            f('ball', 25, 71, 79, -19) +
+            f('cup', 97, 13, 129, 6) +
+            f('book', 205, 71, 88, 11) +
+            f('drop', 72, 12, 36, -15) +
+            f('drop', 238, 24, 26, 18);
+        else if (i === 2)
+          art =
+            f('兔仔', 161, 5, 156, 12) +
+            f('carrot', 24, 41, 92, -53) +
+            f('carrot', 70, 21, 115, -34) +
+            f('carrot', 107, 47, 89, -16) +
+            R(41, 104, 145, 56, 17, '#c47b3c') +
+            R(40, 97, 150, 14, 7, '#ebaa55') +
+            L('M53 121h124M60 135h109', '#e5a45b', 5);
+        else if (i === 3)
+          art =
+            f('sad', 1, 49, 111, -13) +
+            f('angry', 210, 48, 111, 12) +
+            f('happy', 82, 0, 156) +
+            f('heart', 38, 16, 36, -18) +
+            f('heart', 245, 12, 34, 25);
+        else if (i === 4)
+          art =
+            cloud(60, 36, 0.4) +
+            pine(264, 33, 105, '#57af7a') +
+            pine(37, 74, 63, '#66b89a') +
+            f('兔仔', 34, 43, 112, -14) +
+            f('狐仔', 115, -4, 153, 12) +
+            L('M119 138l-15 5M134 146l-7 8M237 137l15 6', wh, 5);
+        else if (i === 5)
+          art =
+            repeat(12, (j) => {
+              let x = 20 + ((j * 71) % 289),
+                y = 12 + ((j * 43) % 141),
+                r = 6 + ((j * 27) % 19);
+              return C(x, y, r, '#fff9') + C(x - r * 0.4, y - r * 0.4, r * 0.22, wh);
+            }) +
+            f('soap', 89, 0, 144, -9) +
+            f('drop', 28, 42, 65, 11) +
+            f('drop', 218, 57, 75, -12);
+        else {
+          let companions = {
+            6: ['dad', 'girl'],
+            7: ['ball', 'sock'],
+            8: ['apple', 'apple'],
+            9: ['ball', 'heart'],
+            10: ['sun', 'cloud'],
+            11: ['cup', 'hat'],
+            12: ['block', 'stone'],
+            13: ['seed', 'flowerpot'],
+            14: ['bell', 'stick'],
+            15: ['兔', 'sad'],
+            16: ['leaf', 'leaf'],
+            17: ['狐', '兔'],
+            18: ['flag', 'hill'],
+            19: ['bs', 'yo'],
+            20: ['兔', '熊'],
+            21: ['熊', 'heart'],
+            22: ['go', 'stop'],
+            23: ['flower', 'flower'],
+            24: ['兔仔', 'house'],
+            25: ['bag', 'moon'],
+            26: ['apple', 'berry'],
+            27: ['lamp', 'stop'],
+            28: ['bag', 'cup'],
+            29: ['tree', '狐仔'],
+          }[i];
+          art =
+            f(companions[0], 18, 56, 88, -13) + f(companions[1], 213, 52, 92, 15) + f(k, 86, 1, 148, -4);
+        }
+        return S(
+          base + decor + '<g filter="url(#shade)">' + art + '</g>',
+          '0 0 320 160',
+          'preserveAspectRatio="xMidYMid slice"',
+        );
+      }
 
-  footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;color:var(--sub);font-size:13px}
-  footer a{color:var(--acc2)}
-  @media (max-width:520px){ .hero{padding:44px 0 22px} .cover{height:112px;font-size:46px} }
-  .card[hidden]{display:none}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr))}
-  .family{grid-column:1/-1;display:grid;grid-template-columns:230px minmax(0,1fr) 174px;
-    background:linear-gradient(115deg,#1d3456,#161f3d);align-items:center}
-  .family:hover{transform:none}
-  .family-art{background:linear-gradient(153deg,#9ddff1,#ceefe6);align-self:stretch;display:grid;align-items:end}
-  .family-art svg{width:100%;height:auto;display:block}
-  .family-main{padding:18px 22px}
-  .family-main .ttl{font-size:23px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:1px 0 3px}
-  .family-main .mini{color:#ffdb8c;background:#ffd1660c;border-color:#ffd16645;font-weight:600;font-size:12px}
-  .family-options{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-  .family-options a{font-size:14px;font-weight:650;padding:8px 12px;border:1px solid #ffffff30;background:#ffffff09;border-radius:10px}
-  .family-options a:hover,.family-options a:focus-visible{border-color:var(--acc2);color:var(--acc2)}
-  .family-actions{padding-right:20px;display:flex;flex-direction:column;gap:9px;text-align:center}
-  .family-actions .btn{border-radius:12px;justify-content:center}
-  .code-link{font-size:13px;color:var(--sub);padding:4px}
-  .code-link:hover{color:var(--acc2)}
-  .filters{scroll-margin-top:78px}
-  @media(max-width:980px){
-    .family{grid-template-columns:165px 1fr 152px}
-    .family-main{padding:16px}.family-options a{padding:8px 9px}
-  }
-  @media(max-width:760px){
-    .family{display:flex;align-items:stretch}
-    .family-art{display:flex;justify-content:center;height:123px;align-items:end}
-    .family-art svg{height:100%;width:auto}
-    .family-actions{display:grid;grid-template-columns:1fr 1fr auto;padding:0 16px 16px;align-items:center}
-    .family-actions .btn{padding:10px 6px}
-    .family-options a{flex:auto;text-align:center}
-  }
-  @media(max-width:520px){
-    .family-actions{grid-template-columns:1fr 1fr;gap:6px}
-    .family-actions .play{padding:10px 3px}
-    .code-link{grid-column:1/-1}
-    .filters{margin:22px 0 18px;gap:6px}.chip{padding:9px 12px}
-    .nav{gap:4px}.nav .btn{padding:8px 10px}.logo{font-size:14px}
-    .hero{padding:26px 0 6px}.lead{font-size:14px}.badges{margin-top:14px}
-  }
-  @media(max-width:520px){
-    .hero h1 em{white-space:nowrap}
-    .badges .tag:not(#game-count){display:none}
-    .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-    .chip{padding:9px 2px}
-    .family-art{height:102px;background:linear-gradient(to bottom,#a1e2f1 0%,#d2f1e6 100%)}
-    .family-main{padding:13px}
-    .family-main .ttl{font-size:20px}
-  }
-</style>
-</head>
-<body>
+      const storagePrefix = 'ctt:html-mini-games:acorn:v1:';
+      const shuffle = (arr) => {
+          let b = arr.slice();
+          for (let i = b.length - 1; i > 0; i--) {
+            let j = Math.floor(Math.random() * (i + 1));
+            [b[i], b[j]] = [b[j], b[i]];
+          }
+          return b;
+        },
+        read = (k, d) => {
+          try {
+            return (
+              JSON.parse(
+                localStorage.getItem(storagePrefix + k) ?? localStorage.getItem('acornV1' + k),
+              ) ?? d
+            );
+          } catch {
+            return d;
+          }
+        },
+        save = (k, d) => {
+          try {
+            localStorage.setItem(storagePrefix + k, JSON.stringify(d));
+          } catch {}
+        };
+      let age = read('age', 0),
+        done = read('done', []),
+        sound = read('sound', true),
+        idx = -1,
+        round = 0,
+        game,
+        state = {},
+        locked = false,
+        timers = [],
+        ctx,
+        words = '';
+      const wait = (fn, t) => timers.push(setTimeout(fn, t));
+      function hush() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        ForestVoice.stop();
+      }
+      function say(str, force = false, kind = '') {
+        if (!sound && !force) return;
+        let clips;
+        if (ForestVoice.has(str)) clips = [str];
+        else if (str === '家') clips = ['小屋'];
+        else if (str === words && idx >= 0 && round < nRounds[idx]) {
+          if (idx === 7) clips = ['它应该放在哪里'];
+          else if ([11, 28].includes(idx) && state.temp.want)
+            clips = ['记住这些东西', ...state.temp.want.map((k) => names[k])];
+          else if ([9, 15, 27].includes(idx)) clips = [roles[idx][round][1], state.temp.readOptions];
+        } else if (kind === 'hint') clips = ['再试一次吧'];
+        else if (kind === 'win' && idx === 12) clips = str.match(/[^！]+！|[^！]+$/g);
+        else if (kind === 'win')
+          clips = [
+            idx === 17
+              ? '轮到你来讲一讲啦'
+              : ['act', 'draw', 'calm', 'water', 'ramp'].includes(game[2])
+                ? '真棒，和爸爸妈妈一起玩吧'
+                : '答对啦',
+          ];
+        else if (str.startsWith('一起试试吧')) clips = ['我们一起试试吧'];
+        else if (str.endsWith('接下来呢？')) clips = ['接下来呢'];
+        else if (str.startsWith('拿到')) clips = [str.slice(2, -2)];
+        ForestVoice.play(str, clips);
+      }
+      function announce() {
+        // A board may be enriched with a gesture, options or a shopping list.
+        // Wait until that synchronous work is done. Never speak the old question twice.
+        const page = $('#stage');
+        Promise.resolve().then(() => {
+          if (page && page === $('#stage') && !locked) say(words);
+        });
+      }
+      function tone(freq = 590, len = 0.14) {
+        if (!sound) return;
+        try {
+          ctx = ForestVoice.unlock();
+          if (!ctx) return;
+          let osc = ctx.createOscillator(),
+            g = ctx.createGain();
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.105, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + len);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + len);
+        } catch {}
+      }
+      function tools() {
+        $('.brand').innerHTML = pic('acorn') + '松果游乐园';
+        $('.tools').innerHTML =
+          '<button class="pill" onclick="album()" aria-label="贴纸册">' +
+          pic('album') +
+          '<span>贴纸册' +
+          (done.length ? ' ' + done.length : '') +
+          '</span></button><button class="pill" onclick="guide()" aria-label="家长指南">' +
+          pic('book') +
+          '<span>家长指南</span></button><button class="pill sound" onclick="toggle()" aria-label="' +
+          (sound ? '关闭声音' : '打开声音') +
+          '" title="' +
+          (sound ? '关闭声音' : '打开声音') +
+          '">' +
+          pic(sound ? 'speak' : 'mute') +
+          '</button>';
+      }
+      function toggle() {
+        sound = !sound;
+        save('sound', sound);
+        tools();
+        if (!sound) ForestVoice.stop();
+        else {
+          tone();
+          say(words || '声音打开啦');
+        }
+      }
+      function replay() {
+        if (!sound) {
+          sound = true;
+          save('sound', true);
+          tools();
+        }
+        say(words, true);
+      }
+      function popup(t, body) {
+        modal.innerHTML =
+          '<div class="bar"><h2 id="modtitle">' +
+          t +
+          '</h2><button class="minor" onclick="modal.close()">关闭</button></div>' +
+          body;
+        modal.showModal();
+        modal.scrollTop = 0;
+      }
+      const observe = [
+        '听到部位名称，能在小兔或自己脸上指出来。',
+        '能用手势或短句表达自己想要什么。',
+        '能边点边数，拿到需要的数量就停。',
+        '能说出或模仿一种心情。',
+        '能观察并模仿一个安全动作。',
+        '洗手时知道搓洗后还要冲净、擦干。',
+        '能从小禾的角度认出爷爷或奶奶。',
+        '能按用途将食物和玩具分开放。',
+        '能跟着重复的节拍说出下一个图案。',
+        '能试着询问、拒绝，也能尊重别人的拒绝。',
+        '能用轮廓上的一个特点找到对应物品。',
+        '能回想两件物品，忘了愿意重新核对。',
+        '愿意大胆猜测，再说出实际观察结果。',
+        '能说出种子和发芽后的变化。',
+        '能按顺序模仿两三个声音或亮起的图案。',
+        '能先询问朋友的感受或需要。',
+        '能记住一张牌的位置，并等对方翻牌。',
+        '能把角色、地点和发现连成一段话。',
+        '能比较两次滑行距离，指出哪辆滑得远。',
+        '能从找相同颜色换成找相同形状。',
+        '能发现两边不一样多，并试着重新分。',
+        '能选择一种自己愿意尝试的放松方式。',
+        '能听到指令后调整或停下动作。',
+        '能设计图案，或在别人的画上接着创作。',
+        '走不通时能退回去，尝试另一条路。',
+        '能用“先、接着、最后”讲一天里的事。',
+        '能用实物演示拿走、添上和补足。',
+        '能说出一位可信任的大人，并练习求助。',
+        '能先记清单，再找物品，发现遗漏后补上。',
+        '能和家长轮流创作，并解释画里发生了什么。',
+      ];
+      function guide() {
+        popup(
+          '家长指南',
+          '<h3>先挑一个，一起玩几分钟</h3><p>请按兴趣选游戏。可以按年龄选，也可以按能力跨组找游戏。卡片标注的是建议年龄。打开游戏后，复制地址栏链接即可直达该主题。先让孩子指、说或动手，你再接一句。展开各组能看到可以留意的表现，点游戏名就能试玩。玩完试试屏幕外的小活动。</p>' +
+            ages
+              .map(
+                (v, i) =>
+                  '<h3>' +
+                  v +
+                  ' 岁 · ' +
+                  worlds[i] +
+                  '</h3><p>' +
+                  goals[i] +
+                  '。</p><details><summary>看这组怎么玩</summary>' +
+                  games
+                    .slice(i * 6, i * 6 + 6)
+                    .map(
+                      (x, j) =>
+                        '<button class="guideitem" onclick="start(' +
+                        (i * 6 + j) +
+                        ')">' +
+                        pic(x[3]) +
+                        '<span><b>' +
+                        x[0] +
+                        '</b> · ' +
+                        x[1] +
+                        '<br>' +
+                        observe[i * 6 + j] +
+                        '</span></button>',
+                    )
+                    .join('') +
+                  '</details>',
+              )
+              .join('') +
+            '<h3>声音与进度</h3><p>点题目旁的喇叭可以重听，右上角可静音。游戏内置普通话题目语音。直接打开分享链接时，部分浏览器需要先点小喇叭才能播放。请打开媒体音量。详细讲解和陪玩提示由家长读给孩子。游戏不录音。贴纸只记录玩过的主题，不代表能力评估。进度尽量保存在当前浏览器，隐私模式或本地文件可能无法保留。</p><h3>一起玩，随时停</h3><p>孩子不想继续就休息。动作模仿、讲故事和生活实验需要大人陪伴，成人负责现场安全。游戏不会判断孩子是否真的完成了动作。</p>',
+        );
+      }
+      function album() {
+        popup(
+          '我的贴纸册 · ' + done.length + ' / 30',
+          '<p>每玩完一个主题，就点亮一枚贴纸。点图可以再玩。</p>' +
+            ages
+              .map(
+                (v, i) =>
+                  '<h3>' +
+                  v +
+                  ' 岁</h3><div class="album">' +
+                  repeat(6, (j) => {
+                    let n = i * 6 + j;
+                    return (
+                      '<button class="' +
+                      (done.includes(n) ? '' : 'blank') +
+                      '" aria-label="' +
+                      games[n][0] +
+                      '" title="' +
+                      games[n][0] +
+                      '" onclick="start(' +
+                      n +
+                      ')">' +
+                      pic(games[n][3]) +
+                      '</button>'
+                    );
+                  }) +
+                  '</div>',
+              )
+              .join(''),
+        );
+      }
+      // The first 30 entries also accept the earlier #1 … #30 and ?game=1 … ?game=30 links.
+      // Keep published slugs stable. Age values are the starting month of each six-month group.
+      const months = [30, 36, 42, 48, 54];
+      const skills = new Map([
+        ['language', '语言表达'],
+        ['logic', '数理逻辑'],
+        ['science', '科学观察'],
+        ['social', '情绪社交'],
+        ['life', '生活安全'],
+        ['motion', '动作协调'],
+        ['memory', '记忆专注'],
+        ['art', '艺术创造'],
+      ]);
+      const hasSkill = (g, s) => g[7].split(' ').includes(s);
+      const ageOf = (i) => months.indexOf(games[i][8]);
+      const bySlug = new Map(games.map((g, i) => [g[6], i]));
+      // 九个经典游戏沿用已有文件名和直达链接。
+      const groups = { all: '全部', numbers: '数字启蒙', adventure: '探索休闲', battle: '趣味对战' };
+      const classics = [
+        ['number-orchard', '数字魔法果园', '果园点数 · 0 到 10', 'numbers'],
+        ['rocket-to-moon', '小火箭上月球', '点击助推 · 月球旅行', 'adventure'],
+        ['fireworks-show', '点点烟花秀', '轻触绽放 · 色彩', 'adventure'],
+        ['digits-tank-battle', '数字坦克大作战', '数字配对 · 瞄准', 'numbers'],
+        ['cannon-vs-plane', '大炮打飞机', '点按开炮 · 收集星星', 'battle'],
+        ['plane-vs-tank', '飞机打坦克', '空中飞行 · 追踪', 'battle'],
+        ['robot-vs-monster', '机器人打怪兽', '守护城市 · 挑战', 'battle'],
+        ['carrier-battle', '航母大战驱逐舰', '甲板起飞 · 海上探索', 'battle'],
+        ['rocket-vs-aliens', '火箭打外星人', '宇宙探险 · 对战', 'battle'],
+      ];
+      function classicCover(i) {
+        const sky = meadow(palettes[[2, 5, 5, 0, 1, 1, 3, 1, 5][i]]),
+          night = [1, 2, 8].includes(i);
+        const bg = night
+          ? R(0, 0, 320, 160, 0, ['#494884', '#364980', '#463b80'][[1, 2, 8].indexOf(i)]) +
+            repeat(24, (j) => I('spark', (47 * j + 17) % 307, (j * 71 + 19) % 156, 4 + (j % 9)))
+          : sky + cloud(60, 39, 0.47) + cloud(255, 26, 0.4);
+        const plane = G(
+          P('M-84 -39L-66 -39L-48 -10L49 -10Q81 -10 86 8Q72 25 -40 20L-78 6Z', wh) +
+            P('M-78 6H85Q81 22 -34 21Z', orange) +
+            P('M-20 4L-44 43H-18L22 4', red) +
+            R(31, -7, 24, 10, 4, blue) +
+            C(-38, 0, 6, blue) +
+            C(-15, 0, 6, blue),
+          'translate(164 70) rotate(-12)',
+        );
+        const rocket = G(
+          P('M-14 41Q0 117 14 41', yellow) +
+            P('M-22 0Q-51 17 -44 55L0 33L44 55Q51 17 22 0Z', red) +
+            P('M-21 44Q-39 -17 0 -73Q39 -17 21 44Z', wh) +
+            P('M-17 -42Q-9 -63 0 -73Q9 -63 17 -42Z', red) +
+            C(0, -8, 18, '#3178ad') +
+            C(0, -8, 13, '#81e1f9') +
+            C(-4, -12, 4, wh),
+          'translate(150 75) rotate(35)',
+        );
+        const tank =
+          R(85, 106, 150, 38, 19, '#375555') +
+          repeat(4, (j) => C(108 + j * 34, 125, 12, '#91c3a5')) +
+          R(78, 87, 162, 27, 12, '#5a9962') +
+          R(115, 57, 81, 38, 17, '#89b952') +
+          L('M175 69L232 32', '#508857', 15) +
+          I('star', 139, 59, 32);
+        const digit = (x, y, n, c) =>
+          C(x, y, 23, c) +
+          '<text text-anchor="middle" font-size="30" font-weight="900" x="' +
+          x +
+          '" y="' +
+          (y + 11) +
+          '" fill="white">' +
+          n +
+          '</text>';
+        const sparks = (x, y, r, c) =>
+          repeat(14, (j) =>
+            G(
+              L('M0 ' + -r * 0.35 + 'V-' + r, c, 4) + C(0, -r - 7, 3, wh),
+              'translate(' + x + ' ' + y + ') rotate(' + (360 * j) / 14 + ')',
+            ),
+          );
+        const robot =
+          L('M158 44V23', ink, 7) +
+          C(158, 19, 10, red) +
+          R(96, 32, 126, 82, 25, wh) +
+          R(107, 43, 104, 55, 22, '#284966') +
+          C(136, 70, 11, '#7bfcef') +
+          C(184, 70, 11, '#7bfcef') +
+          R(122, 111, 76, 39, 13, blue) +
+          I('heart', 142, 111, 36) +
+          C(91, 108, 15, yellow) +
+          C(226, 108, 15, yellow);
+        const ship =
+          P('M40 103H275L242 141H82Z', '#436f8c') +
+          R(42, 93, 237, 11, 5, wh) +
+          R(85, 65, 56, 29, 3, '#6489ae') +
+          L('M102 75V39', '#486583', 5) +
+          P('M104 39L138 49L104 58Z', red) +
+          G(plane, 'translate(128 -4) scale(.54)') +
+          P('M0 133Q36 148 75 135T151 135T229 135T329 135V160H0', '#4caccf');
+        const art = [
+          I('tree', 32, 17, 130) +
+            I('tree', 171, 10, 131) +
+            I('apple', 105, 28, 116) +
+            digit(84, 92, 1, orange) +
+            digit(157, 69, 2, blue) +
+            digit(229, 103, 3, red),
+          I('moon', 196, 12, 86) + rocket + I('star', 45, 73, 61),
+          sparks(96, 80, 37, pink) + sparks(172, 63, 48, yellow) + sparks(229, 103, 30, '#65defe'),
+          tank + digit(75, 53, 2, red) + digit(150, 29, 5, blue) + digit(252, 59, 8, orange),
+          G(plane, 'translate(98 2) scale(.64)') +
+            C(98, 123, 31, ink) +
+            L('M90 119L146 82', '#4b699a', 28) +
+            R(50, 130, 103, 21, 10, '#596689') +
+            I('star', 128, 52, 39),
+          G(tank, 'translate(130 70) scale(.55)') +
+            G(plane, 'translate(4 4) scale(.87)') +
+            I('star', 47, 89, 43),
+          robot + I('star', 38, 37, 52) + I('spark', 226, 20, 41),
+          ship,
+          E(228, 100, 45, 14, '#7794e1') +
+            C(228, 83, 28, '#7cdeb7') +
+            face(228, 80, 0.68) +
+            R(179, 96, 98, 13, 6, '#e8a2fc') +
+            G(rocket, 'translate(-4 7) scale(.80)'),
+        ][i];
+        return S(bg + art, '0 0 320 160', 'preserveAspectRatio="xMidYMid slice"');
+      }
+      let category = '';
+      function classicTile(i) {
+        const [key, name, info] = classics[i];
+        return (
+          '<a class="card" href="games/' +
+          key +
+          '.html#' +
+          category +
+          '"><div class="art">' +
+          classicCover(i) +
+          '</div><div class="cardInfo"><div><b>' +
+          name +
+          '</b><span>' +
+          info +
+          '</span></div><div class="play">' +
+          pic('play') +
+          '</div></div></a>'
+        );
+      }
+      let skill = '',
+        lastSkill = 'language',
+        restoring = false;
+      if (!Number.isInteger(age) || !months.includes(months[age])) age = 0;
+      if (!Array.isArray(done)) done = [];
+      done = [...new Set(done.filter((i) => Number.isInteger(i) && i >= 0 && i < games.length))];
+      if (typeof sound !== 'boolean') sound = true;
 
-<header>
-  <div class="wrap nav">
-    <div class="logo">Chase the Thrill <span>·</span> Games</div>
-    <div class="sp"></div>
-    <a class="btn btn-ghost" href="https://github.com/ChaseTheThrill/html-mini-games" target="_blank" rel="noopener">GitHub</a>
-  </div>
-</header>
+      function menuHash() {
+        return category ? '#classic=' + category : skill ? '#skill=' + skill : '#age=' + months[age];
+      }
+      function gameHash(i) {
+        return '#game=' + games[i][6] + (skill && hasSkill(games[i], skill) ? '&skill=' + skill : '');
+      }
+      function rememberLocation(hash, replace = false) {
+        if (restoring || location.hash === hash) return;
+        try {
+          history[replace ? 'replaceState' : 'pushState'](null, '', hash);
+        } catch {}
+      }
+      function readLocation() {
+        const raw = location.hash.slice(1);
+        const parts = new URLSearchParams(raw || location.search);
+        const ref = /^\d+$/.test(raw) ? raw : parts.get('game');
+        const id = bySlug.get(ref) ?? (/^\d+$/.test(ref || '') ? Number(ref) - 1 : -1);
+        const n = months.indexOf(Number(parts.get('age')));
+        skill = skills.has(parts.get('skill')) ? parts.get('skill') : '';
+        if (skill) lastSkill = skill;
+        restoring = true;
+        try {
+          if (id >= 0 && id < games.length) start(id);
+          else {
+            const legacy = {
+              shoot: 'battle',
+              relax: 'adventure',
+              explore: 'adventure',
+              learn: 'numbers',
+              all: 'all',
+            };
+            const key = parts.get('classic') || legacy[raw];
+            if (Object.prototype.hasOwnProperty.call(groups, key)) home(age, '', key);
+            else home(n >= 0 ? n : age, skill);
+          }
+        } finally {
+          restoring = false;
+        }
+        rememberLocation(idx >= 0 ? gameHash(idx) : menuHash(), true);
+      }
+      function tile(i) {
+        const g = games[i];
+        const label = skill ? '<span class="age-tag">' + ages[ageOf(i)] + ' 岁</span>' : '';
+        const mark = done.includes(i)
+          ? '<div class="stamp" aria-label="已玩过">' + pic('star') + '</div>'
+          : '';
+        return (
+          '<a class="card" href="' +
+          gameHash(i) +
+          '" data-launch="' +
+          i +
+          '"><div class="art">' +
+          cover(i) +
+          label +
+          '</div><div class="cardInfo"><div><b>' +
+          g[0] +
+          '</b><span>' +
+          g[1] +
+          '</span></div><div class="play">' +
+          pic('play') +
+          '</div></div>' +
+          mark +
+          '</a>'
+        );
+      }
+      function home(n = age, s = skill, c = '') {
+        category = c;
+        document.body.classList.remove('playing');
+        if (modal.open) modal.close();
+        hush();
+        age = n;
+        skill = s;
+        if (s) lastSkill = s;
+        save('age', age);
+        idx = -1;
+        words = '';
+        tools();
+        rememberLocation(menuHash());
+        const title = category
+          ? category === 'all'
+            ? '经典游戏'
+            : groups[category]
+          : skill
+            ? skills.get(skill)
+            : worlds[age];
+        document.title =
+          '松果游乐园 · ' + (skill || category ? title : ages[age] + ' 岁') + ' | Chase the Thrill';
+        const tab = (label, selected, action) =>
+          '<button aria-pressed="' + selected + '" onclick="' + action + '">' + label + '</button>';
+        const modes =
+          '<nav class="mode" aria-label="浏览方式">' +
+          tab('按年龄', !skill && !category, "home(age,'')") +
+          tab('按能力', !!skill, 'home(age,lastSkill)') +
+          tab('经典游戏', !!category, "home(age,'','all')") +
+          '</nav>';
+        const pick = (label, on, key) =>
+          '<button aria-pressed="' +
+          on +
+          '" class="' +
+          (on ? 'on' : '') +
+          '" onclick="' +
+          key +
+          '">' +
+          label +
+          '</button>';
+        const nav = category
+          ? '<nav class="ages classic" aria-label="经典游戏分类">' +
+            Object.entries(groups)
+              .map(([k, v]) => pick(v, category === k, "home(age,'','" + k + "')"))
+              .join('') +
+            '</nav>'
+          : skill
+            ? '<nav class="ages skills" aria-label="选择能力">' +
+              [...skills].map(([k, v]) => pick(v, skill === k, "home(age,'" + k + "')")).join('') +
+              '</nav>'
+            : '<nav class="ages" aria-label="选择年龄">' +
+              ages.map((v, i) => pick(v + '<small>岁</small>', i === age, 'home(' + i + ')')).join('') +
+              '</nav>';
+        const cards = games
+          .map((g, i) => i)
+          .filter((i) => (skill ? hasSkill(games[i], skill) : ageOf(i) === age))
+          .sort((a, b) => ageOf(a) - ageOf(b));
+        app.innerHTML =
+          modes +
+          nav +
+          '<h1 class="title">' +
+          S(I('spark', 4, 1, 66) + I('spark', 62, 56, 36)) +
+          title +
+          S(I('spark', 29, 1, 66) + I('spark', 0, 56, 36)) +
+          '</h1><div class="grid round">' +
+          (category
+            ? classics
+                .map((g, i) => (category === 'all' || g[3] === category ? classicTile(i) : ''))
+                .join('')
+            : cards.map(tile).join('')) +
+          '</div>';
+        scrollTo(0, 0);
+      }
+      app.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-launch]');
+        if (link && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.button === 0) {
+          e.preventDefault();
+          start(Number(link.dataset.launch));
+        }
+      });
+      window.addEventListener('hashchange', readLocation);
+      const nRounds = [
+          4, 4, 3, 4, 4, 1, 4, 6, 3, 3, 3, 3, 3, 1, 3, 3, 1, 3, 1, 4, 2, 1, 5, 1, 2, 1, 3, 4, 3, 1,
+        ],
+        nums = '零一二三四五六七八九十',
+        amount = '零一两三四五六七八九十';
+      function start(i) {
+        if (!Number.isInteger(i) || !games[i]) return;
+        hush();
+        if (modal.open) modal.close();
+        category = '';
+        document.body.classList.add('playing');
+        tools();
+        idx = i;
+        age = ageOf(i);
+        if (skill && !hasSkill(games[i], skill)) skill = '';
+        rememberLocation(gameHash(i));
+        game = games[i];
+        save('age', age);
+        round = 0;
+        state = {};
+        document.title = game[0] + ' · 松果游乐园 | Chase the Thrill';
+        draw();
+        scrollTo(0, 0);
+      }
+      const big = (k) => '<div class="bigPic">' + pic(k) + '</div>',
+        row = (html, cls = '') => '<div class="row ' + cls + '">' + html + '</div>',
+        btn = (text, action, cls = 'main') =>
+          '<button class="' + cls + '" onclick="' + action + '">' + text + '</button>',
+        choice = (k, act, label = names[k], cl = '') =>
+          btn(pic(k) + (label ? '<span>' + label + '</span>' : ''), act, 'choice ' + cl),
+        size = (k, cl = 'smallPic') => '<div class="' + cl + '">' + pic(k) + '</div>',
+        cap = (t) => '<div class="caption">' + t + '</div>',
+        call = (fn, k) => fn + "('" + k + "',this)",
+        slot = (k) => '<div class="slot">' + (k ? pic(k) : '?') + '</div>';
+      function board(question, html, tip = game[4]) {
+        words = question;
+        let total = nRounds[idx];
+        app.innerHTML =
+          '<section class="board"><div class="bar"><button class="minor" onclick="home()">' +
+          pic('house') +
+          '选游戏</button><h2>' +
+          game[0] +
+          '</h2><div class="dots">' +
+          (total === 1
+            ? ages[age] + ' 岁'
+            : repeat(total, (i) => '<i class="' + (i <= round ? 'lit' : '') + '"></i>')) +
+          '</div></div><h1 class="ask"><span>' +
+          question +
+          '</span><button class="say" onclick="replay()" aria-label="听题目">' +
+          pic('speak') +
+          '</button></h1><div id="stage" class="stage round">' +
+          html +
+          '</div><div class="feedback" aria-live="polite"></div><div class="tip"><b>陪玩提示</b><span>' +
+          tip +
+          '</span></div></section>';
+        announce();
+      }
+      function feedback(msg, cls = '') {
+        let f = $('.feedback');
+        if (f) {
+          f.className = 'feedback ' + cls;
+          f.innerHTML = msg;
+        }
+      }
+      function hint(s, el) {
+        if (locked) return;
+        if (el) {
+          el.classList.remove('bad');
+          void el.offsetWidth;
+          el.classList.add('bad');
+        }
+        feedback(s);
+        say(s, false, 'hint');
+      }
+      function success(s, el, button = '') {
+        if (locked) return;
+        locked = true;
+        tone(810);
+        if (el) el.classList.add('yes');
+        all('#stage button').forEach((b) => (b.disabled = true));
+        feedback(
+          '<span>' +
+            s +
+            '</span>' +
+            btn(button || (round === nRounds[idx] - 1 ? '收下贴纸' : '继续玩'), 'next()'),
+          'good',
+        );
+        say(s, false, 'win');
+        let f = $('.feedback');
+        if (f.getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ block: 'nearest' });
+      }
+      function next() {
+        if (!locked) return;
+        hush();
+        if (++round >= nRounds[idx]) finish();
+        else draw();
+      }
+      function finish() {
+        if (!done.includes(idx)) {
+          done.push(idx);
+          save('done', done);
+        }
+        tools();
+        let sticker = game[3];
+        app.innerHTML =
+          '<section class="board end">' +
+          big(sticker) +
+          '<h1>收集到' +
+          names[sticker] +
+          '贴纸！</h1><p>' +
+          game[0] +
+          ' · ' +
+          game[1] +
+          '</p><div class="away"><h3>放下屏幕，一起试试</h3><p>' +
+          game[5] +
+          '</p></div><div class="actions">' +
+          btn('再玩一次', 'start(idx)', 'minor') +
+          btn('回游乐园', 'home()') +
+          '</div></section><div class="burst">' +
+          repeat(
+            32,
+            (i) =>
+              '<i style="left:' +
+              ((i * 71) % 100) +
+              '%;background:' +
+              [pink, yellow, green, blue][i % 4] +
+              ';animation-delay:' +
+              (i % 9) * 0.08 +
+              's"></i>',
+          ) +
+          '</div>';
+        scrollTo(0, 0);
+        words = '一起试试吧！' + game[5];
+        say(words);
+        wait(() => $('.burst')?.remove(), 3200);
+      }
+      function draw() {
+        hush();
+        locked = false;
+        let t = game[2],
+          r = round;
+        state.temp = {};
+        let m = state.temp;
+        if (t === 'body') {
+          let arr = [
+            ['耳朵', 34, 25, 20, 39, '听听周围有什么声音。'],
+            ['眼睛', 34, 56, 18, 14, '眨眨眼睛，看看我。'],
+            ['鼻子', 50, 61, 14, 13, '闻一闻，有香味吗？'],
+            ['嘴巴', 50, 67, 21, 13, '用嘴巴和我说你好。'],
+          ];
+          m.target = r;
+          m.arr = arr;
+          let features = [
+            ['耳朵', 24, 18, 21, 34, 0],
+            ['耳朵', 76, 18, 21, 34, 0],
+            ['眼睛', 30, 53, 20, 16, 1],
+            ['眼睛', 70, 53, 20, 16, 1],
+            ['鼻子', 50, 65, 16, 13, 2],
+            ['嘴巴', 50, 81, 20, 13, 3],
+          ];
+          let rabbit =
+            E(50, 94, 39, 4, '#499a8133') +
+            G(E(25, 27, 12, 26, wh) + E(25, 23, 6, 18, '#ffb9bd'), 'rotate(-7 25 27)') +
+            G(E(75, 27, 12, 26, wh) + E(75, 23, 6, 18, '#ffb9bd'), 'rotate(7 75 27)') +
+            R(5, 30, 90, 66, 31, wh) +
+            [30, 70].map((x) => E(x, 53, 4.4, 6.2, ink) + C(x + 1.3, 51, 1.6, wh)).join('') +
+            E(20, 67, 8, 5, pink) +
+            E(80, 67, 8, 5, pink) +
+            P('M45 63Q50 60 55 63Q56 66 50 69Q44 66 45 63', '#ae5345') +
+            P('M42 78Q50 80 58 78Q57 87 50 87Q43 87 42 78', ink) +
+            E(50, 85, 4, 1.8, pink);
+          board(
+            '小兔的' + arr[r][0] + '在哪里？',
+            '<div class="bodypic">' +
+              S(rabbit) +
+              features
+                .map(
+                  ([name, x, y, w, h, j]) =>
+                    '<button class="hot" aria-label="' +
+                    name +
+                    '" style="left:' +
+                    x +
+                    '%;top:' +
+                    y +
+                    '%;width:' +
+                    w +
+                    '%;height:' +
+                    h +
+                    '%;min-width:0;min-height:0" onclick="bodyHit(' +
+                    j +
+                    ',this)"></button>',
+                )
+                .join('') +
+              '</div>',
+          );
+        } else if (t === 'quiz' || t === 'mood') {
+          let q = quiz[idx][r];
+          m.ans = q[1];
+          m.ok = q[q.length - 1];
+          board(
+            q[0],
+            (idx === 6 ? size('girl') : idx === 1 ? size('兔仔') : '') +
+              row(
+                shuffle(q.slice(1, -1))
+                  .map((k) => choice(k, call('check', k)))
+                  .join(''),
+              ),
+          );
+        } else if (t === 'count' || t === 'math') {
+          let [n, goal, q] =
+            idx === 2
+              ? [0, r + 1, '给小兔放' + amount[r + 1] + '根胡萝卜吧！']
+              : [
+                  [3, 5, '有三颗松果，又送来两颗。一共有几颗呢？'],
+                  [6, 4, '六颗松果卖掉两颗，还剩几颗？'],
+                  [4, 7, '有四颗松果，还要几颗才有七颗？请补到七颗。'],
+                ][r];
+          Object.assign(m, {
+            n,
+            goal,
+            initial: n,
+            key: idx === 2 ? 'carrot' : 'acorn',
+            limit: idx === 2 ? 5 : 10,
+          });
+          board(
+            q,
+            '<div class="exhibit">' +
+              pic(idx === 2 ? '兔' : 'shop') +
+              '<span id="total"></span></div><div class="tray"></div>' +
+              row(
+                btn('−', 'change(-1)', 'count') +
+                  btn('＋' + pic(m.key), 'change(1)', 'count') +
+                  btn(idx === 2 ? '开饭啦' : '核对', 'verifyCount()'),
+              ),
+          );
+          paintCount();
+        } else if (t === 'act') {
+          let [k, q, s] = acts[idx][r];
+          board(q, big(k) + cap(s) + btn('我们做过啦', 'success(acts[idx][round][2])'));
+          words = q + '，' + s;
+        } else if (t === 'seq') {
+          let arr = seqs[idx];
+          m.pos = 0;
+          m.order = shuffle(arr);
+          if (m.order.every((x, j) => x === arr[j])) m.order.reverse();
+          let q =
+            idx === 5
+              ? '怎么洗手？按顺序点一点。'
+              : idx === 13
+                ? '苹果是怎么长出来的？'
+                : '从早到晚，帮小禾排一排。';
+          board(
+            q,
+            row(repeat(4, () => slot())) +
+              row(m.order.map(([k, l]) => choice(k, call('order', k), l)).join(''), 'sequence') +
+              cap('先选第一步'),
+          );
+          if (idx === 25) {
+            words = q + '早上起床，背包上学，傍晚回家，晚上睡觉。';
+          }
+        } else if (t === 'sort') {
+          let list = ['car', 'apple', 'ball', 'berry', 'carrot', 'drum'];
+          state.order = state.order || shuffle(list);
+          let item = state.order[r];
+          m.ans = ['car', 'ball', 'drum'].includes(item) ? 'toybox' : 'plate';
+          m.ok = names[item] + '放好啦！';
+          board(
+            names[item] + '放在哪里？',
+            big(item) +
+              row(choice('toybox', call('check', 'toybox')) + choice('plate', call('check', 'plate'))),
+          );
+        } else if (t === 'pattern') {
+          let [seq, ans, opts] = [
+            [['flower', 'leaf', 'flower', 'leaf'], 'flower', ['leaf', 'flower']],
+            [['apple', 'apple', 'berry', 'apple', 'apple'], 'berry', ['berry', 'apple']],
+            [['sun', 'moon', 'star', 'sun', 'moon'], 'star', ['sun', 'star', 'moon']],
+          ][r];
+          m.ans = ans;
+          m.ok = '接上了！再一起念一遍。';
+          board(
+            '下一节车厢里是谁？',
+            row(seq.map(slot).join('') + slot(), 'pattern') +
+              row(
+                shuffle(opts)
+                  .map((k) => choice(k, call('check', k)))
+                  .join(''),
+              ),
+          );
+        } else if (t === 'role') {
+          let [k, q, yes, no, ok, h] = roles[idx][r];
+          m.ok = ok;
+          m.no = h;
+          m.ans = yes.split('|')[0];
+          const offset = { 9: 0, 15: 3, 27: 6 }[idx];
+          const options = (offset + r) % 2 ? [yes, no] : [no, yes];
+          m.readOptions = options.map((o) => o.split('|')[1]).join('，还是') + '？';
+          board(
+            q,
+            size(k) +
+              row(
+                options
+                  .map((o) => {
+                    let [v, l] = o.split('|');
+                    return choice(v, call('check', v), l);
+                  })
+                  .join(''),
+              ),
+          );
+          words = q + '。' + m.readOptions;
+        } else if (t === 'shadow') {
+          let opts = [
+            ['car', 'cup', 'umbrella'],
+            ['kite', 'sock', 'ball'],
+            ['tree', 'carrot', 'boat'],
+          ][r];
+          m.ans = opts[0];
+          m.ok = '轮廓对上啦！';
+          board(
+            '谁能和这个影子重合？',
+            '<div class="sil">' +
+              big(m.ans) +
+              '</div>' +
+              row(
+                shuffle(opts)
+                  .map((k) => choice(k, call('check', k)))
+                  .join(''),
+              ),
+          );
+        } else if (t === 'memory') {
+          let group =
+            idx === 11
+              ? ['cup', 'hat', 'umbrella', 'book', 'ball', 'towel']
+              : ['carrot', 'apple', 'berry', 'soap', 'cup', 'sock', 'ball', 'book'];
+          m.pool = shuffle(group).slice(0, idx === 11 ? 4 : 6);
+          m.want = m.pool.slice(0, (idx === 11 ? 2 : 3) + (r === 2 ? 1 : 0));
+          showList();
+        } else if (t === 'water') {
+          m.obj = ['stone', 'block', 'apple'][r];
+          board(
+            '猜猜，' + ['这块实心石头', '这块干松木', '这个新鲜苹果'][r] + '放进水里会怎样？',
+            '<div class="tank">' +
+              S(
+                R(0, 65, 300, 109, 8, '#67c4ee') +
+                  L('M0 64Q25 60 50 64T100 64T150 64T200 64T250 64T300 64', '#f5ffff', 4) +
+                  '<g id="wet">' +
+                  I(m.obj, 119, -2, 62) +
+                  '</g>' +
+                  R(0, 65, 300, 109, 8, '#5dbff434') +
+                  repeat(9, (i) => C(20 + 32 * i, 91 + ((i * 29) % 70), 3 + (i % 4), '#fffa')),
+                '0 0 300 178',
+              ) +
+              '</div>' +
+              row(btn('浮起来', 'testWater(true)', 'minor') + btn('沉下去', 'testWater(false)', 'minor')),
+          );
+        } else if (t === 'beat') {
+          m.seq = Array.from({ length: 2 + r }, (_, j) => Math.floor(Math.random() * 3));
+          m.seq[1] = (m.seq[0] + 1 + (r % 2)) % 3;
+          board(
+            '看一看，再跟着敲！',
+            row(['drum', 'bell', 'stick'].map((k, i) => choice(k, 'tapBeat(' + i + ',this)')).join('')) +
+              row(btn('听一遍', 'beatPlay()', 'minor')) +
+              cap('点「听一遍」开始。'),
+          );
+          m.busy = true;
+          wait(() => beatPlay(), 2400);
+        } else if (t === 'pairs') {
+          m.keys = shuffle(['狐', '熊', '猫', '狐', '熊', '猫']);
+          m.open = -1;
+          m.pairs = 0;
+          board(
+            '轮流翻一翻，找出三对朋友。',
+            '<div class="memory">' +
+              repeat(
+                6,
+                (i) =>
+                  '<button class="flip" aria-label="卡片' +
+                  (i + 1) +
+                  '" onclick="flip(' +
+                  i +
+                  ',this)">' +
+                  pic('acorn') +
+                  '</button>',
+              ) +
+              '</div>',
+          );
+        } else if (t === 'story') {
+          state.tale = state.tale || [];
+          let options = [
+            ['兔', '熊', '狐'],
+            ['house', 'tree', 'sand'],
+            ['ball', 'book', 'kite'],
+          ][r];
+          board(
+            ['谁是故事的主角？', '它去了哪里？', '在那里发现了什么？'][r],
+            row(state.tale.map((x) => size(x)).join('')) +
+              row(options.map((k) => choice(k, call('tell', k))).join('')),
+          );
+        } else if (t === 'ramp') {
+          m.run = [];
+          board(
+            '低坡和高坡，谁能滑得更远？',
+            '<div class="splash" id="track"></div>' +
+              row(btn('从低坡出发', 'roll(0)', 'minor') + btn('从高坡出发', 'roll(1)', 'minor')) +
+              cap('选一个起点，再试另一个。'),
+          );
+          track();
+        } else if (t === 'switch') {
+          let [ref, ans, no, rule] = [
+            ['ro', 'rs', 'bo', 0],
+            ['bs', 'bo', 'rs', 0],
+            ['ro', 'bo', 'rs', 1],
+            ['bs', 'rs', 'bo', 1],
+          ][r];
+          m.ans = ans;
+          m.ok = rule ? '形状相同，颜色可以不同。' : '颜色相同，形状可以不同。';
+          m.no = rule ? '只看轮廓，是圆的还是方的？' : '只看颜色，忽略形状。';
+          board(
+            rule ? '规则换啦！找形状相同的。' : '找颜色相同的。',
+            size(ref) +
+              row(
+                shuffle([ans, no])
+                  .map((k) => choice(k, call('check', k)))
+                  .join(''),
+              ),
+          );
+        } else if (t === 'share') {
+          m.n = 4 + 2 * r;
+          m.parts = [0, 0];
+          board(
+            '把' + amount[m.n] + '个苹果平均分给两位朋友。',
+            '<div class="row" id="left"></div>' +
+              row(
+                ['兔', '熊']
+                  .map((k, i) => choice(k, 'give(' + i + ')', '给小' + k + ' <b id="p' + i + '">0</b>'))
+                  .join(''),
+              ) +
+              btn('重新分', 'draw()', 'minor'),
+          );
+          paintShare();
+        } else if (t === 'calm') {
+          board(
+            '小熊着急了，想试试哪一种？',
+            size('scared') +
+              row(
+                choice('flower', 'calm(0)', '闻花香') +
+                  choice('heart', 'calm(1)', '给个拥抱') +
+                  choice('cloud', 'calm(2)', '安静一会'),
+              ),
+          );
+          words = '小熊着急了。想闻一闻花香，问问要不要拥抱，还是安静一会儿？';
+        } else if (t === 'draw') {
+          m.stamps = [];
+          m.palette =
+            idx === 23
+              ? ['flower', 'leaf', 'berry', 'star', 'heart', 'sun']
+              : ['兔仔', '狐仔', 'tree', 'house', 'boat', 'sun', 'car', 'flower'];
+          m.brush = m.palette[0];
+          board(
+            idx === 23 ? '挑一个喜欢的图案，点在小花园里。' : '摆出你的故事，讲给我听。',
+            '<div class="drawing" role="button" tabindex="0" aria-label="画布，按回车在中间盖印"></div>' +
+              row(
+                m.palette
+                  .map(
+                    (k, j) =>
+                      '<button class="brush ' +
+                      (j === 0 ? 'picked' : '') +
+                      '" aria-label="' +
+                      names[k] +
+                      '" onclick="' +
+                      call('brush', k) +
+                      '">' +
+                      pic(k) +
+                      '</button>',
+                  )
+                  .join(''),
+              ) +
+              row(btn('撤销', 'undo()', 'minor') + btn('画好啦', 'drawEnd()')),
+          );
+          let d = $('.drawing');
+          d.onclick = stamp;
+          d.onkeydown = (e) => {
+            if (['Enter', ' '].includes(e.key)) {
+              e.preventDefault();
+              stamp(null);
+            }
+          };
+          paintArt();
+        } else if (t === 'maze') {
+          m.grid = r ? ['.##!', '..#.', '#...', 'S.#.'] : ['...!', '.#.#', '..##', 'S...'];
+          m.pos = 12;
+          m.path = [12];
+          board(
+            '绕过小树，把信送到红旗处。',
+            '<div class="path"></div><div class="steer"><span></span>' +
+              btn('↑', 'walk(-4)', '') +
+              '<span></span>' +
+              btn('←', 'walk(-1)', '') +
+              btn('↓', 'walk(4)', '') +
+              btn('→', 'walk(1)', '') +
+              '</div>',
+          );
+          paintPath();
+        }
+      }
 
-<main class="wrap">
-  <section class="hero">
-    <div class="kicker">Open Source Game Lab</div>
-    <h1>Small Games. <em>Big Fun.</em></h1>
-    <p class="lead">即点即玩 · 无需安装 · 开源免费。全部游戏都是单文件原生 HTML5 作品，为小朋友和大小孩准备的轻松小实验。</p>
-    <div class="badges">
-      <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span>
-      <span class="tag">Canvas</span><span class="tag">Web Audio</span><span class="tag">零依赖 · 无外部素材</span>
-      <span class="tag" id="game-count">9 款独立游戏 · 1 个合集（30 个主题）</span>
-    </div>
-  </section>
-
-  <div class="filters" id="filters" role="group" aria-label="游戏分类">
-    <button type="button" class="chip on" data-f="all">全部</button>
-    <button type="button" class="chip" data-f="family">亲子分龄</button>
-    <button type="button" class="chip" data-f="shoot">射击对战</button>
-    <button type="button" class="chip" data-f="explore">探索冒险</button>
-    <button type="button" class="chip" data-f="learn">益智启蒙</button>
-    <button type="button" class="chip" data-f="relax">休闲治愈</button>
-  </div>
-
-  <section class="grid" id="grid">
-
-    <article class="card family" data-c="family learn" data-collection="30">
-      <div class="family-art" aria-hidden="true">
-        <svg viewBox="0 0 264 160" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0 119 Q72 62 158 119 T285 116 V160 H0" fill="#72bf8b"/>
-          <path d="M0 144 Q138 91 264 133 V160 H0" fill="#b9df77"/>
-          <g fill="#fff9ec">
-            <ellipse cx="65" cy="51" rx="14" ry="39" transform="rotate(-16 65 51)"/>
-            <ellipse cx="113" cy="50" rx="14" ry="39" transform="rotate(13 113 50)"/>
-            <rect x="29" y="52" width="121" height="87" rx="44"/>
-          </g>
-          <g fill="#ffacaa">
-            <ellipse cx="64" cy="47" rx="7" ry="25" transform="rotate(-16 64 47)"/>
-            <ellipse cx="114" cy="45" rx="7" ry="25" transform="rotate(13 114 45)"/>
-            <ellipse cx="51" cy="108" rx="10" ry="6"/><ellipse cx="128" cy="108" rx="10" ry="6"/>
-          </g>
-          <g fill="none" stroke="#412b28" stroke-width="5" stroke-linecap="round">
-            <path d="M61 95q6-10 13 0M105 95q6-10 13 0"/>
-          </g>
-          <path fill="#412b28" d="M80 105h19q-8 24-19 0"/>
-          <g transform="rotate(14 172 101)">
-            <path fill="#ffb759" d="M128 88Q132 143 173 148Q214 137 215 88Z"/>
-            <path fill="#95532c" d="M123 90Q125 56 172 57T221 90Q221 97 209 97H135Q123 97 123 90Z"/>
-            <path d="M169 64Q164 52 173 45" stroke="#72402d" stroke-width="8" stroke-linecap="round" fill="none"/>
-            <path fill="#41955e" d="M171 52Q174 28 208 30Q198 56 171 52"/>
-            <path d="M139 80l6-5M161 78l5-5M184 77l5 5" fill="none" stroke="#c48352" stroke-width="6" stroke-linecap="round"/>
-            <g fill="#4c2d21"><circle cx="156" cy="112" r="4"/><circle cx="188" cy="112" r="4"/></g>
-            <path d="M166 118q6 8 12 0" stroke="#4c2d21" stroke-width="4" stroke-linecap="round" fill="none"/>
-          </g>
-          <g fill="#fff3a0"><path d="M25 17l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/><path d="M219 33l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/></g>
-        </svg>
-      </div>
-      <div class="family-main">
-        <div class="en">Acorn Playground</div>
-        <h2 class="ttl">松果游乐园 <span class="mini">亲子共玩 · 30 个主题</span></h2>
-        <p class="desc">和小兔分午餐，和小熊认表情。选个年龄一起玩，也可以按能力找游戏。</p>
-        <div class="family-options" aria-label="按建议年龄选游戏">
-          <a href="games/acorn-playground.html#age=30">2.5–3 岁</a>
-          <a href="games/acorn-playground.html#age=36">3–3.5 岁</a>
-          <a href="games/acorn-playground.html#age=42">3.5–4 岁</a>
-          <a href="games/acorn-playground.html#age=48">4–4.5 岁</a>
-          <a href="games/acorn-playground.html#age=54">4.5–5 岁</a>
-        </div>
-      </div>
-      <div class="family-actions">
-        <a class="play" href="games/acorn-playground.html">▶ 进入游乐园</a>
-        <a class="btn btn-ghost" href="games/acorn-playground.html#skill=language">按能力选游戏</a>
-        <a class="code-link" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/acorn-playground.html" target="_blank" rel="noopener">&lt;/&gt; 查看源码</a>
-      </div>
-    </article>
-
-    <article class="card" data-c="shoot">
-      <div class="cover c1">🎯</div>
-      <div class="body">
-        <div class="en">Cannon vs Plane</div>
-        <div class="ttl">大炮打飞机</div>
-        <p class="desc">点哪里都开炮，大炮自动瞄准最近的飞机，收集星星换取欢呼。</p>
-        <div class="meta"><span class="mini">点击操作</span><span class="mini">自动瞄准</span><span class="mini">低龄友好</span></div>
-        <div class="acts">
-          <a class="play" href="games/cannon-vs-plane.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/cannon-vs-plane.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="shoot">
-      <div class="cover c2">✈️</div>
-      <div class="body">
-        <div class="en">Plane vs Tank</div>
-        <div class="ttl">飞机打坦克</div>
-        <p class="desc">小飞机在天空自动飘动，点一下发射子弹并追踪最近的坦克，每 5 辆有彩带庆祝。</p>
-        <div class="meta"><span class="mini">点击射击</span><span class="mini">粒子爆炸</span></div>
-        <div class="acts">
-          <a class="play" href="games/plane-vs-tank.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/plane-vs-tank.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="shoot">
-      <div class="cover c3">🤖</div>
-      <div class="body">
-        <div class="en">Robot vs Monster</div>
-        <div class="ttl">机器人打怪兽</div>
-        <p class="desc">操控机器人发射能量弹，击退一波波来袭怪兽；被打败会有可爱的阵亡动画，点一下重开。</p>
-        <div class="meta"><span class="mini">能量弹</span><span class="mini">合成音效</span><span class="mini">波次挑战</span></div>
-        <div class="acts">
-          <a class="play" href="games/robot-vs-monster.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/robot-vs-monster.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="shoot">
-      <div class="cover c4">🚢</div>
-      <div class="body">
-        <div class="en">Carrier Battle</div>
-        <div class="ttl">航母大战驱逐舰</div>
-        <p class="desc">点击甲板放飞战斗机，战机沿弹射器加速升空、盘旋搜索，自动攻击敌方驱逐舰。</p>
-        <div class="meta"><span class="mini">舰载机起飞</span><span class="mini">停机位管理</span><span class="mini">海浪场景</span></div>
-        <div class="acts">
-          <a class="play" href="games/carrier-battle.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/carrier-battle.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="shoot">
-      <div class="cover c5">🚀</div>
-      <div class="body">
-        <div class="en">Rocket vs Aliens</div>
-        <div class="ttl">火箭打外星人</div>
-        <p class="desc">火箭与小黄人盟友联手，自动追踪章鱼、独眼、蘑菇等多种外星人，深空背景不断滚动。</p>
-        <div class="meta"><span class="mini">多种敌人</span><span class="mini">盟友助战</span><span class="mini">横版射击</span></div>
-        <div class="acts">
-          <a class="play" href="games/rocket-vs-aliens.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/rocket-vs-aliens.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="explore">
-      <div class="cover c6">🌙</div>
-      <div class="body">
-        <div class="en">Rocket to the Moon</div>
-        <div class="ttl">小火箭上月球</div>
-        <p class="desc">点击助推升空，一路收集星星穿越大气层，登陆月球表面后再安全飞回家。</p>
-        <div class="meta"><span class="mini">飞行探索</span><span class="mini">收集星星</span><span class="mini">场景切换</span></div>
-        <div class="acts">
-          <a class="play" href="games/rocket-to-moon.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/rocket-to-moon.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="learn">
-      <div class="cover c7">🔢</div>
-      <div class="body">
-        <div class="en">Number Magic Orchard</div>
-        <div class="ttl">数字魔法果园</div>
-        <p class="desc">0~10 数字启蒙，每个数字有专属颜色和水果，配中文语音朗读，逐个蹦出来一起数数。</p>
-        <div class="meta"><span class="mini">中文语音</span><span class="mini">数字认知</span><span class="mini">通关庆祝</span></div>
-        <div class="acts">
-          <a class="play" href="games/number-orchard.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/number-orchard.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="learn">
-      <div class="cover c9">🧮</div>
-      <div class="body">
-        <div class="en">Digits Tank Battle</div>
-        <div class="ttl">数字坦克大作战</div>
-        <p class="desc">认识 0~10：炮弹上带一个数字，用 ◀ ▶ 转动炮管瞄准对应的数字卡片再开炮，命中就爆炸庆祝并中文语音夸奖，点数字卡片还能自动瞄准。</p>
-        <div class="meta"><span class="mini">中文语音</span><span class="mini">数字认知</span><span class="mini">瞄准发射</span><span class="mini">计分星星</span></div>
-        <div class="acts">
-          <a class="play" href="games/digits-tank-battle.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/digits-tank-battle.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card" data-c="relax">
-      <div class="cover c8">🎆</div>
-      <div class="body">
-        <div class="en">Tap Fireworks Show</div>
-        <div class="ttl">点点烟花秀</div>
-        <p class="desc">随手一点就绽放烟花，五角星、花瓣、半圆等多种造型与配色，连发还有惊喜鼓励语。</p>
-        <div class="meta"><span class="mini">解压治愈</span><span class="mini">多种烟花</span><span class="mini">城市夜景</span></div>
-        <div class="acts">
-          <a class="play" href="games/fireworks-show.html">▶ 开始游戏</a>
-          <a class="src" title="查看源码" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/fireworks-show.html" target="_blank" rel="noopener">&lt;/&gt;</a>
-        </div>
-      </div>
-    </article>
-
-  </section>
-
-  <section class="about">
-    <h2>关于这个游戏实验室</h2>
-    <p>
-      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，画面用 Canvas、SVG 或 CSS 绘制，音效用 Web Audio 合成。部分启蒙游戏可以朗读中文，语音支持取决于设备和浏览器。
-      想新增一款游戏，只要把 HTML 放进 <code>games/</code> 目录，再在本页加一张卡片即可，推送到 <code>main</code> 分支后 GitHub Pages 会自动更新。
-    </p>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    Made for fun · Open Source · <a href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-    &nbsp;|&nbsp; © 2026 Chase the Thrill
-  </div>
-</footer>
-
-<script>
-  // Cards may belong to several filters. Count a collection once.
-  const chips = [...document.querySelectorAll('#filters .chip')];
-  const cards = [...document.querySelectorAll('#grid .card')];
-  const collections = cards.filter(card => card.hasAttribute('data-collection'));
-  const topics = collections.reduce((n, card) => n + Number(card.dataset.collection), 0);
-  document.getElementById('game-count').textContent =
-    (cards.length - collections.length) + ' 款独立游戏' +
-    (collections.length ? ' · ' + collections.length + ' 个合集（' + topics + ' 个主题）' : '');
-
-  function filterCards() {
-    const value = location.hash.slice(1);
-    const category = chips.some(chip => chip.dataset.f === value) ? value : 'all';
-    for (const chip of chips) {
-      const selected = chip.dataset.f === category;
-      chip.classList.toggle('on', selected);
-      chip.setAttribute('aria-pressed', String(selected));
-    }
-    for (const card of cards) {
-      const tags = (card.dataset.c || '').split(/\s+/);
-      card.hidden = category !== 'all' && !tags.includes(category);
-    }
-  }
-  chips.forEach(chip => chip.addEventListener('click', () => {
-    const next = chip.dataset.f;
-    if (location.hash !== '#' + next) location.hash = next;
-    filterCards();
-  }));
-  window.addEventListener('hashchange', filterCards);
-  filterCards();
-</script>
-</body>
+      function bodyHit(i, b) {
+        let m = state.temp;
+        if (i === m.target) success('找到' + m.arr[i][0] + '啦！' + m.arr[i][5], b);
+        else hint('这是' + m.arr[i][0] + '，再找找' + m.arr[m.target][0] + '。', b);
+      }
+      function check(k, el) {
+        let m = state.temp;
+        if (k === m.ans) {
+          if (idx === 8) all('.slot').slice(-1)[0].innerHTML = pic(k);
+          if (idx === 10) $('.sil').classList.remove('sil');
+          success(m.ok, el);
+        } else
+          hint(
+            m.no ||
+              {
+                1: '想想它可以用来做什么？',
+                3: '看看它的眼睛和嘴巴。',
+                6: '从小禾的角度想一想，是哪一位呢？',
+                7: '想一想，它是吃的还是玩的？',
+                8: '再从第一张开始，有什么在重复？',
+                10: '沿着边缘比一比。',
+              }[idx] ||
+              '再看一看。',
+            el,
+          );
+      }
+      function paintCount() {
+        let m = state.temp;
+        $('.tray').innerHTML = repeat(m.limit, (i) => '<div>' + (i < m.n ? pic(m.key) : '') + '</div>');
+        $('#total').textContent = '现在有 ' + m.n + (idx === 2 ? ' 根' : ' 颗');
+        all('.count')[0].disabled = !m.n;
+        all('.count')[1].disabled = m.n === m.limit;
+        all('.count')[0].ariaLabel = '拿走一个';
+        all('.count')[1].ariaLabel = '加上一个';
+      }
+      function change(d) {
+        let m = state.temp;
+        m.n = Math.max(0, Math.min(m.limit, m.n + d));
+        paintCount();
+        feedback('');
+        tone(350 + m.n * 45);
+        say(nums[m.n]);
+      }
+      function verifyCount() {
+        let m = state.temp;
+        if (m.n === m.goal)
+          success(
+            idx === 2
+              ? '一共' + amount[m.n] + '根，谢谢你！'
+              : round === 2
+                ? '又补了三颗，凑齐七颗啦！'
+                : '现在有' + amount[m.n] + '颗！',
+          );
+        else hint(m.n < m.goal ? '再放一些，边放边数。' : '多了一点，试着拿走一些。');
+      }
+      function order(k, b) {
+        let m = state.temp,
+          v = seqs[idx];
+        if (k !== v[m.pos][0]) {
+          hint('下一步可以先找“' + v[m.pos][1] + '”。', b);
+          return;
+        }
+        all('.slot')[m.pos].innerHTML = pic(k);
+        b.disabled = true;
+        feedback('');
+        m.pos++;
+        tone();
+        $('.stage .caption').textContent = v
+          .slice(0, m.pos)
+          .map((x) => x[1])
+          .join(' · ');
+        if (m.pos === v.length) success(['顺序排好啦！', '换你来讲一遍吧！'][+(idx === 25)]);
+        else say(v[m.pos - 1][1] + '，接下来呢？');
+      }
+      function showList() {
+        let m = state.temp;
+        m.got = [];
+        board(
+          '记住要带的' + amount[m.want.length] + '样东西。',
+          row(m.want.map((k) => size(k, 'memo')).join('')) +
+            cap(m.want.map((k) => names[k]).join('、')) +
+            btn('记好了', 'hideList()'),
+        );
+        words = '记住这些东西，' + m.want.map((k) => names[k]).join('、');
+      }
+      function hideList() {
+        let m = state.temp;
+        board(
+          '刚才有哪些？点一点。',
+          row(
+            shuffle(m.pool)
+              .map((k) => choice(k, call('pack', k)))
+              .join(''),
+            'pack',
+          ) + btn('再看一次', 'showList()', 'minor'),
+        );
+      }
+      function pack(k, b) {
+        let m = state.temp;
+        if (!m.want.includes(k)) {
+          hint('清单上没有' + names[k] + '，想想还有什么。', b);
+          return;
+        }
+        m.got.push(k);
+        b.disabled = true;
+        b.classList.add('yes');
+        tone();
+        feedback('');
+        if (m.got.length === m.want.length) success('一样都没漏！');
+        else say('拿到' + names[k] + '啦！');
+      }
+      function testWater(up) {
+        let m = state.temp;
+        if (m.dropped) return;
+        m.dropped = true;
+        let f = round !== 0;
+        $('#wet').style.transform = 'translateY(' + (f ? (round === 2 ? 41 : 36) : 113) + 'px)';
+        tone(310);
+        wait(
+          () =>
+            success(
+              (up === f ? '和你猜的一样！' : '发现新结果了！') +
+                ['这块石头沉到底了。', '干松木浮在水面。', '这个苹果浮起来了。'][round],
+            ),
+          960,
+        );
+      }
+      function light(i) {
+        let el = all('.choice')[i];
+        el.classList.add('picked');
+        tone([225, 890, 450][i], 0.28);
+        wait(() => el.classList.remove('picked'), 350);
+      }
+      function beatPlay() {
+        let m = state.temp;
+        if (m.playing || locked) return;
+        timers.forEach(clearTimeout);
+        timers = [];
+        m.playing = m.busy = true;
+        m.pos = 0;
+        feedback('');
+        $('.stage .caption').textContent = '仔细看，轮到你时再敲。';
+        m.seq.forEach((k, i) => wait(() => light(k), i * 720));
+        wait(() => {
+          m.playing = m.busy = false;
+          $('.stage .caption').textContent = '轮到你了！';
+          say('轮到你了');
+        }, m.seq.length * 720);
+      }
+      function tapBeat(i, b) {
+        let m = state.temp;
+        if (m.busy || locked) return;
+        light(i);
+        if (i !== m.seq[m.pos]) {
+          m.pos = 0;
+          hint('再听一次，从头跟着敲。', b);
+          m.busy = true;
+          wait(() => beatPlay(), 1950);
+          return;
+        }
+        m.pos++;
+        feedback('');
+        $('.stage .caption').textContent = m.pos + ' / ' + m.seq.length;
+        if (m.pos === m.seq.length) success('你把节奏接住了！');
+      }
+      function flip(i, b) {
+        let m = state.temp;
+        if (m.busy || i === m.open || b.disabled) return;
+        b.innerHTML = pic(m.keys[i]);
+        b.classList.add('open');
+        b.ariaLabel = names[m.keys[i]];
+        tone();
+        if (m.open === -1) {
+          m.open = i;
+          return;
+        }
+        let prev = all('.flip')[m.open];
+        if (m.keys[i] === m.keys[m.open]) {
+          [b, prev].forEach((e) => {
+            e.classList.add('match');
+            e.disabled = true;
+          });
+          m.pairs++;
+          m.open = -1;
+          if (m.pairs === 3) success('三对好朋友都找到了！');
+          else feedback('找到一对！换个人翻。', 'good');
+        } else {
+          m.busy = true;
+          feedback('记住它们的位置，换个人翻。');
+          wait(() => {
+            [b, prev].forEach((e) => {
+              e.classList.remove('open');
+              e.innerHTML = pic('acorn');
+              e.ariaLabel = '翻开卡片';
+            });
+            m.busy = false;
+            m.open = -1;
+          }, 1100);
+        }
+      }
+      function tell(k, b) {
+        state.tale.push(k);
+        let [lead, place, item] = state.tale;
+        let s = '有一天，小' + { 兔: '兔', 熊: '熊', 狐: '狐狸' }[lead];
+        if (place) s += '来到了' + { tree: '树下', house: '小屋旁', sand: '沙滩上' }[place];
+        if (item) s += '，发现了' + names[item] + '。后来呢？';
+        else s += '……';
+        success(s, b);
+      }
+      function track() {
+        let m = state.temp;
+        $('#track').innerHTML = S(
+          P('M0 29L145 144H420V193H0', '#9bce73') +
+            L('M0 29L145 144H420', '#ae7243', 7) +
+            I('tree', 311, 18, 114) +
+            I('cloud', 172, 7, 77) +
+            I('flag', 364, 87, 62) +
+            m.run
+              .map(
+                (n) =>
+                  C(n ? 350 : 235, 164, 8, n ? red : blue) + L('M' + (n ? 350 : 235) + ' 144v17', ink, 2),
+              )
+              .join('') +
+            '<g id="car">' +
+            I('car', -22, -37, 46) +
+            '</g>',
+          '0 -10 420 210',
+        );
+        $('#car').setAttribute('transform', 'translate(20 44) rotate(38)');
+      }
+      function roll(v) {
+        let m = state.temp;
+        if (m.busy || locked) return;
+        m.busy = true;
+        let x = v ? 20 : 86,
+          end = v ? 350 : 235;
+        let c = $('#car');
+        $('.stage .caption').textContent = '小车出发啦！';
+        tone(320);
+        for (let i = 0; i <= 60; i++) {
+          wait(() => {
+            let t = i / 60,
+              X =
+                t < 0.45
+                  ? x + (145 - x) * (t / 0.45) ** 2
+                  : 145 + (end - 145) * (1 - ((1 - t) / 0.55) ** 2);
+            c.setAttribute(
+              'transform',
+              'translate(' +
+                X +
+                ' ' +
+                Math.min(144, 29 + (115 * X) / 145) +
+                ') rotate(' +
+                (X < 145 ? 38 : 0) +
+                ')',
+            );
+            if (i === 60) {
+              m.busy = false;
+              if (!m.run.includes(v)) m.run.push(v);
+              track();
+              $('#car').setAttribute('transform', 'translate(' + end + ' 144)');
+              $('.stage .caption').textContent =
+                m.run.length === 2
+                  ? '蓝点是低坡，红点是高坡。'
+                  : v
+                    ? '红点是高坡的终点，试试低坡。'
+                    : '蓝点是低坡的终点，试试高坡。';
+              if (m.run.length === 2) success('在这次模拟里，高处出发滑得更远！');
+            }
+          }, i * 23);
+        }
+      }
+      function paintShare() {
+        let m = state.temp;
+        $('#left').innerHTML =
+          repeat(m.n, () => size('apple', 'fruit')) || cap('分完了，看看两边一样多吗？');
+        m.parts.forEach((n, i) => ($('#p' + i).textContent = n));
+      }
+      function give(i) {
+        let m = state.temp;
+        if (m.n <= 0) return;
+        m.parts[i]++;
+        m.n--;
+        paintShare();
+        tone();
+        if (!m.n) {
+          if (m.parts[0] === m.parts[1]) success('每人' + amount[m.parts[0]] + '个，一样多！');
+          else hint('一边多，一边少。试试重新分，这次轮流给。');
+        } else say('给小' + (i ? '熊' : '兔') + '一个');
+      }
+      function calm(i) {
+        let s = [
+          '想象闻闻花香，再轻轻吹动花瓣。像平时一样呼吸。',
+          '先问“你想抱抱吗？”不想抱也可以坐在一起。',
+          '一起看看云，听听周围有什么声音。',
+        ][i];
+        $('#stage').innerHTML =
+          '<div class="floaty">' +
+          big(['flower', 'heart', 'cloud'][i]) +
+          '</div>' +
+          cap(s) +
+          btn('我们聊过了', "success('每个人都可以选自己舒服的办法。')");
+        words = s;
+        say(s);
+      }
+      function brush(k, b) {
+        state.temp.brush = k;
+        all('.brush').forEach((x) => x.classList.toggle('picked', x === b));
+        say(names[k]);
+      }
+      function stamp(e) {
+        let m = state.temp;
+        if (locked) return;
+        let rect = $('.drawing').getBoundingClientRect(),
+          x = e && e.detail ? ((e.clientX - rect.left) / rect.width) * 330 : 165,
+          y = e && e.detail ? ((e.clientY - rect.top) / rect.height) * 200 : 100,
+          w = idx === 23 ? 41 : 61;
+        m.stamps.push(
+          I(
+            m.brush,
+            Math.max(0, Math.min(330 - w, x - w / 2)),
+            Math.max(0, Math.min(200 - w, y - w / 2)),
+            w,
+            idx === 23 ? Math.random() * 35 - 17 : 0,
+          ),
+        );
+        paintArt();
+        tone(430);
+        feedback('');
+      }
+      function paintArt() {
+        let m = state.temp;
+        $('.drawing').innerHTML = S(
+          R(0, 0, 330, 200, 0, idx === 23 ? '#b8e396' : '#b8e8fa') +
+            (idx === 29
+              ? P('M0 112Q166 51 330 110V200H0', '#7fcf86') + P('M0 164Q100 140 330 161V200H0', '#61bdec')
+              : '') +
+            m.stamps.join(''),
+          '0 0 330 200',
+        );
+      }
+      function undo() {
+        state.temp.stamps.pop();
+        paintArt();
+      }
+      function drawEnd() {
+        if (!state.temp.stamps.length) return hint('先在画面上点一下，留下第一个图案。');
+        success(idx === 23 ? '给这幅画起个名字吧！' : '故事里谁先出场？接下来呢？');
+      }
+      function paintPath() {
+        let m = state.temp;
+        $('.path').innerHTML = repeat(16, (i) => {
+          let k = m.grid.join('')[i];
+          return (
+            '<div class="' +
+            (k === '#' ? 'rock' : m.path.includes(i) ? 'trail' : '') +
+            '">' +
+            (i === m.pos ? pic('兔仔') : k === '#' ? pic('tree') : k === '!' ? pic('flag') : '') +
+            '</div>'
+          );
+        });
+      }
+      function walk(d) {
+        let m = state.temp,
+          p = m.pos + d;
+        if (
+          p < 0 ||
+          p >= 16 ||
+          (Math.abs(d) === 1 && Math.floor(p / 4) !== Math.floor(m.pos / 4)) ||
+          m.grid.join('')[p] === '#'
+        )
+          return hint('这里走不通，换个方向试试。');
+        m.pos = p;
+        m.path.push(p);
+        tone();
+        feedback('');
+        paintPath();
+        if (p === 3) success('信送到了！说说刚才怎么走的？');
+      }
+      document.addEventListener('keydown', (e) => {
+        if (modal.open || locked || game?.[2] !== 'maze' || idx < 0) return;
+        let d = { ArrowUp: -4, ArrowDown: 4, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (d) {
+          e.preventDefault();
+          walk(d);
+        }
+      });
+      readLocation();
+    </script>
+  </body>
 </html>

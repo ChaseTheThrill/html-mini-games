@@ -3,8 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>🚀 数字坦克大作战 - 认识0-10</title>
   <style>
     * {
@@ -841,12 +840,18 @@
       }
     }
   </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 
 <body>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>数字坦克大作战</strong><div class="score-display"><span>⭐</span><span class="score-num" id="scoreDisplay">0</span></div><button type="button" id="listen" aria-label="重听数字">重听</button></nav>
+<script src="../assets/arcade.js"></script>
+<div id="voice-note" role="status" hidden></div>
+<script src="../assets/mandarin.js"></script>
+<script src="../assets/voice.js"></script>
 
   <div class="game" id="game">
-    <div class="score-display"><span>⭐</span><span class="score-num" id="scoreDisplay">0</span></div>
+
 
     <!-- 数字区域（静态HTML，即使JS不加载也能看到数字卡片） -->
     <div class="number-zone">
@@ -896,9 +901,9 @@
         </div>
       </div>
       <div class="controls">
-        <button class="ctrl-btn left" id="btnLeft">◀</button>
-        <button class="ctrl-btn fire" id="btnFire"></button>
-        <button class="ctrl-btn right" id="btnRight">▶</button>
+        <button class="ctrl-btn left" aria-label="向左" id="btnLeft">◀</button>
+        <button class="ctrl-btn fire" aria-label="发射" id="btnFire"></button>
+        <button class="ctrl-btn right" aria-label="向右" id="btnRight">▶</button>
       </div>
     </div>
   </div>
@@ -910,13 +915,10 @@
 
     // ---------- 配置 ----------
     let currentAngle = 0;
-    const ANGLE_STEP = 4;
-    const ANGLE_MIN = -65;
-    const ANGLE_MAX = 65;
+    let selectedIndex = 5;
     let currentBallNumber = 0;
     let score = 0;
     let isFiring = false;
-    let audioCtx = null;
     let aimedIndex = 5;
 
     // ---------- DOM ----------
@@ -934,67 +936,17 @@
     // ============================================================
     // 音效引擎
     // ============================================================
-    let audioUnlocked = false;
-    let audioInitAttempted = false;
-
+    function getCtx() { return ForestVoice.unlock(); }
+    function ensureAudioReady() { getCtx(); }
     function unlockAudio() {
-      if (audioUnlocked) return;
-      if (audioInitAttempted) return;
-      audioInitAttempted = true;
-
-      try {
-        var ctx = new (window.AudioContext || window.webkitAudioContext)();
-        var buf = ctx.createBuffer(1, 1, 22050);
-        var src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(0);
-
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(function () {
-            audioUnlocked = true;
-            audioCtx = ctx;
-            setTimeout(function () { startBGM(); }, 200);
-          }).catch(function (e) {
-            audioCtx = ctx;
-          });
-        } else {
-          audioUnlocked = true;
-          audioCtx = ctx;
-          setTimeout(function () { startBGM(); }, 200);
-        }
-      } catch (e) {
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        } catch (e2) { }
-      }
-
-      document.removeEventListener('touchstart', unlockAudio, true);
-      document.removeEventListener('click', unlockAudio, true);
-      document.removeEventListener('keydown', unlockAudio, true);
-    }
-
-    function ensureAudioReady() {
-      if (!audioCtx) {
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        } catch (e) { }
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-    }
-
-    function getCtx() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
+      if (!getCtx()) return;
+      if (!bgmPlaying) startBGM();
     }
 
     function playTone(freq, duration, type, vol, delay) {
       type = type || 'sine'; vol = vol || 0.2; delay = delay || 0;
       try {
-        var ctx = getCtx(); var t = ctx.currentTime + delay;
+        var ctx = getCtx(); if (!ctx) return; var t = ctx.currentTime + delay;
         var o = ctx.createOscillator(); var g = ctx.createGain();
         o.type = type; o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(vol, t);
@@ -1007,7 +959,7 @@
     function playNoise(dur, vol, low) {
       vol = vol || 0.15; low = low || 0;
       try {
-        var ctx = getCtx(); var sr = ctx.sampleRate;
+        var ctx = getCtx(); if (!ctx) return; var sr = ctx.sampleRate;
         var len = Math.floor(sr * dur);
         var buf = ctx.createBuffer(1, len, sr);
         var d = buf.getChannelData(0);
@@ -1056,57 +1008,14 @@
     // ============================================================
     // 语音提示
     // ============================================================
-    function speak(text, pitch, rate) {
-      pitch = pitch || 1.35; rate = rate || 0.72;
-      if (!('speechSynthesis' in window)) return;
-
-      window.speechSynthesis.cancel();
-
-      var msg = new SpeechSynthesisUtterance(text);
-      msg.lang = 'zh-CN';
-      msg.rate = rate;
-      msg.pitch = pitch;
-      msg.volume = 1;
-
-      var voices = window.speechSynthesis.getVoices();
-      var zhVoice = null;
-      for (var vi = 0; vi < voices.length; vi++) {
-        if (voices[vi].lang.startsWith('zh') || voices[vi].lang.startsWith('zh-CN')) {
-          zhVoice = voices[vi];
-          break;
-        }
-      }
-      if (!zhVoice) {
-        for (var vj = 0; vj < voices.length; vj++) {
-          if (voices[vj].name.indexOf('Chinese') !== -1 || voices[vj].name.indexOf('中文') !== -1) {
-            zhVoice = voices[vj];
-            break;
-          }
-        }
-      }
-      if (!zhVoice && voices.length > 0) {
-        zhVoice = voices[0];
-      }
-      if (zhVoice) msg.voice = zhVoice;
-
-      try {
-        window.speechSynthesis.speak(msg);
-      } catch (e) {
-        console.log('Speech synthesis failed:', e);
-      }
+    let announced = false;
+    function readBall() {
+      announced = true;
+      ForestVoice.play('请瞄准' + currentBallNumber, ['请瞄准','零一二三四五六七八九十'[currentBallNumber]]);
     }
+    function initSpeech() { if (!announced) readBall(); }
+    document.getElementById('listen').onclick = readBall;
 
-    function initSpeech() {
-      if ('speechSynthesis' in window) {
-        if (window.speechSynthesis.getVoices().length === 0) {
-          window.speechSynthesis.onvoiceschanged = function () {
-            console.log('Voices loaded:', window.speechSynthesis.getVoices().length);
-          };
-        }
-      }
-    }
-
-    // ============================================================
     // 背景音乐
     // ============================================================
     var bgmTimer = null;
@@ -1125,7 +1034,7 @@
       if (bgmPlaying) return;
       bgmPlaying = true;
       bgmNoteIndex = 0;
-      var ctx = getCtx();
+      var ctx = getCtx(); if (!ctx) return;
       bgmGain = ctx.createGain();
       bgmGain.gain.setValueAtTime(0.025, ctx.currentTime);
       bgmGain.connect(ctx.destination);
@@ -1177,12 +1086,7 @@
     // ============================================================
     function rotateCannon(dir) {
       if (isFiring) return;
-      var newAngle = currentAngle + dir * ANGLE_STEP;
-      if (newAngle < ANGLE_MIN) newAngle = ANGLE_MIN;
-      if (newAngle > ANGLE_MAX) newAngle = ANGLE_MAX;
-      currentAngle = newAngle;
-      cannonBarrel.style.transform = 'translateX(-50%) rotate(' + currentAngle + 'deg)';
-      updateAim();
+      aimAtNumber(Math.max(0,Math.min(10, selectedIndex + dir)));
     }
 
     function getBarrelTip() {
@@ -1238,39 +1142,26 @@
 
     function aimAtNumber(index) {
       if (isFiring) return;
-
-      var totalCards = 11;
-      var anglePerCard = (ANGLE_MAX - ANGLE_MIN) / (totalCards - 1);
-      var targetAngle = ANGLE_MIN + index * anglePerCard;
-
-      animateCannonToAngle(targetAngle);
+      selectedIndex = index;
+      alignCannon();
     }
 
-    function animateCannonToAngle(targetAngle) {
-      var startAngle = currentAngle;
-      var diff = targetAngle - startAngle;
-      var duration = 300;
-      var startTime = Date.now();
-
-      function animate() {
-        var elapsed = Date.now() - startTime;
-        var progress = Math.min(elapsed / duration, 1);
-        var ease = 1 - Math.pow(1 - progress, 3);
-        currentAngle = startAngle + diff * ease;
-        cannonBarrel.style.transform = 'translateX(-50%) rotate(' + currentAngle + 'deg)';
-        updateAim();
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        }
-      }
-      requestAnimationFrame(animate);
+    function alignCannon() {
+      const mount = document.querySelector('.barrel-mount').getBoundingClientRect();
+      const card = numberRow.children[selectedIndex].getBoundingClientRect();
+      const row = numberRow.getBoundingClientRect();
+      currentAngle = Math.atan2(card.left + card.width / 2 - mount.left,
+        mount.top - row.top - row.height / 2) * 180 / Math.PI;
+      cannonBarrel.style.transform = 'translateX(-50%) rotate(' + currentAngle + 'deg)';
+      updateAim();
     }
 
     function drawAimLine(target) {
       var rect = flyingZone.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width*dpr);
+      canvas.height = Math.round(rect.height*dpr);
+      canvasCtx.setTransform(dpr,0,0,dpr,0,0);
       canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
 
       var zoneRect = flyingZone.getBoundingClientRect();
@@ -1335,10 +1226,7 @@
       cannonTip.style.color = colors[currentBallNumber] || '#e74c3c';
       cannonTip.style.borderColor = colors[currentBallNumber] || '#e74c3c';
 
-      setTimeout(function () {
-        initSpeech();
-        speak('请瞄准' + currentBallNumber);
-      }, 300);
+      if (announced) readBall();
     }
 
     // ============================================================
@@ -1346,6 +1234,8 @@
     // ============================================================
     function fireCannon() {
       if (isFiring) return;
+      announced=true;
+      ForestVoice.stop();
       isFiring = true;
       btnFire.disabled = true; btnLeft.disabled = true; btnRight.disabled = true;
 
@@ -1438,11 +1328,11 @@
       card.classList.add('hit-success');
       spawnExplosion(card);
       showCheer();
-      setTimeout(function () { speak('打中了，太棒啦！', 1.7, 0.85); }, 600);
+      setTimeout(function () { ForestVoice.play('打中了，太棒啦！'); }, 160);
       setTimeout(function () {
         isFiring = false; btnFire.disabled = false; btnLeft.disabled = false; btnRight.disabled = false;
         loadNewBall();
-      }, 1200);
+      }, 2180);
     }
 
     function onHitFail(idx) {
@@ -1454,11 +1344,11 @@
       card.classList.add('hit-fail');
       spawnFailEffect(card);
       showBoo();
-      setTimeout(function () { speak('不对哦，再试试吧！', 0.65, 0.55); }, 400);
+      setTimeout(function () { ForestVoice.play('再试试吧！'); }, 160);
       setTimeout(function () {
         isFiring = false; btnFire.disabled = false; btnLeft.disabled = false; btnRight.disabled = false;
         loadNewBall();
-      }, 1000);
+      }, 1700);
     }
 
     // ============================================================
@@ -1538,6 +1428,7 @@
     // 键盘 + 触摸
     // ============================================================
     document.addEventListener('keydown', function (e) {
+      if (e.target.closest('.arc-nav')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); rotateCannon(-1); }
       if (e.key === 'ArrowRight') { e.preventDefault(); rotateCannon(1); }
       if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); fireCannon(); }
@@ -1549,7 +1440,7 @@
     var lastTouchX = 0;
     var isTouching = false;
     var touchSlideThreshold = 20;
-    var touchSlideDeadzone = 5;
+    var touchSlideDeadzone = 20;
 
     function handleTouchStart(e) {
       isTouching = true;
@@ -1559,7 +1450,7 @@
     }
 
     function handleTouchMove(e) {
-      if (!isTouching) return;
+      if (!isTouching || e.target.closest('.arc-nav')) return;
       var target = e.target;
       if (target && (target.closest('.ctrl-btn') || target.closest('.num-card'))) return;
 
@@ -1587,16 +1478,12 @@
     document.addEventListener('touchmove', handleTouchMove, { passive: true });
     document.addEventListener('touchend', handleTouchEnd, { passive: true });
 
-    flyingZone.addEventListener('touchstart', handleTouchStart, { passive: true });
-    flyingZone.addEventListener('touchmove', handleTouchMove, { passive: true });
-    flyingZone.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     // 按钮事件（优先使用touchstart，确保移动端即时响应）
     function handleBtnLeft(e) {
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      ensureAudioReady();
       initSpeech();
       rotateCannon(-1);
     }
@@ -1604,7 +1491,6 @@
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      ensureAudioReady();
       initSpeech();
       rotateCannon(1);
     }
@@ -1612,8 +1498,7 @@
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      ensureAudioReady();
-      initSpeech();
+      announced = true;
       fireCannon();
     }
 
@@ -1631,7 +1516,6 @@
         e.preventDefault();
         e.stopPropagation();
         unlockAudio();
-        ensureAudioReady();
         initSpeech();
         var index = parseInt(card.getAttribute('data-index'));
         aimAtNumber(index);
@@ -1640,7 +1524,6 @@
         e.preventDefault();
         e.stopPropagation();
         unlockAudio();
-        ensureAudioReady();
         initSpeech();
         var index = parseInt(card.getAttribute('data-index'));
         aimAtNumber(index);
@@ -1650,27 +1533,8 @@
     // ============================================================
     // 自适应
     // ============================================================
-    var resizeTimer;
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { updateAim(); }, 100);
-    });
+    Arcade.watch(document.getElementById('game'), alignCannon);
 
-    // 适配移动端实际高度 (解决100vh含地址栏的问题)
-    function fixHeight() {
-      var vh = window.innerHeight;
-      document.querySelector('.game').style.height = vh + 'px';
-      document.body.style.height = vh + 'px';
-    }
-    fixHeight();
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { fixHeight(); updateAim(); }, 100);
-    });
-
-    // ============================================================
-    // 初始化
-    // ============================================================
     function init() {
       // 数字卡片已存在于HTML中，无需JS生成
       // 初始炮管位置
@@ -1678,33 +1542,12 @@
       cannonBarrel.style.transform = 'translateX(-50%) rotate(0deg)';
       loadNewBall();
 
-      // 音频解锁监听
-      document.addEventListener('touchstart', unlockAudio, true);
-      document.addEventListener('click', unlockAudio, true);
-      document.addEventListener('keydown', unlockAudio, true);
-
-      // 桌面端尝试直接解锁
-      setTimeout(function () {
-        if (!audioUnlocked) {
-          try {
-            var ctx = new (window.AudioContext || window.webkitAudioContext)();
-            if (ctx.state === 'running') {
-              audioCtx = ctx;
-              unlockAudio();
-            } else {
-              ctx.close();
-            }
-          } catch (e) { }
-        }
-      }, 500);
-
-      // 首次更新瞄准
-      setTimeout(function () {
-        updateAim();
-        setTimeout(function () { updateAim(); }, 150);
-      }, 100);
+      document.addEventListener('keydown', initSpeech, {once:true});
+      alignCannon();
     }
 
+    window.addEventListener('pagehide', stopBGM);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopBGM(); });
     // 安全启动
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', init);

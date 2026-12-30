@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>航母大战驱逐舰 🚢✈️</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,31 +11,29 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>航母大战驱逐舰</strong><span class="arc-space"></span></nav>
+<script src="../assets/arcade.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2), VIEW = 1, PORTRAIT = false, viewReady = false;
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2), PORTRAIT = false;
 function resize(){
-  const iw = Math.max(320, window.innerWidth), ih = Math.max(320, window.innerHeight);
-  cv.width = iw*DPR; cv.height = ih*DPR;
-  cv.style.width = iw+'px'; cv.style.height = ih+'px';
-  PORTRAIT = iw < ih;
-  if(PORTRAIT){
-    // 竖屏：扩展横向逻辑世界，把航母/驱逐舰整体缩小到放得下
-    VIEW = iw / 660;
-    W = 660; H = ih / VIEW;
-  } else {
-    VIEW = 1; W = iw; H = ih;
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,660,485));
+  PORTRAIT = W < H;
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,planes,missiles,destroyers,parts,pops,confetti,gulls);
+    buildWaves(); setCarrierPos();
   }
-  ctx.setTransform(DPR*VIEW, 0, 0, DPR*VIEW, 0, 0);
-  if(viewReady){ buildWaves(); setCarrierPos(); }
 }
-window.addEventListener('resize', resize); resize();
+Arcade.watch(cv.parentNode,resize);
+resize();
 const rand = (a,b)=>a+Math.random()*(b-a);
 const pick = a=>a[(Math.random()*a.length)|0];
 function roundRect(x,y,w,h,r){
@@ -369,15 +367,12 @@ function drawMissile(m){
 // ================== 输入 ==================
 function onTap(e){
   e.preventDefault();
-  const rc = cv.getBoundingClientRect();
-  // 竖屏世界缩放：把屏幕坐标换算回逻辑世界坐标
-  const x = ((e.clientX!==undefined?e.clientX:e.touches[0].clientX) - rc.left) / VIEW;
-  const y = ((e.clientY!==undefined?e.clientY:e.touches[0].clientY) - rc.top) / VIEW;
+  const {x,y} = Arcade.point(e,cv,W,H);
   hintA = 0;
   launchPlane(x, y);
 }
-window.addEventListener('pointerdown', onTap, {passive:false});
-window.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', onTap, {passive:false});
+cv.addEventListener('contextmenu', e=>e.preventDefault());
 
 // ================== 绘制背景 ==================
 function drawBG(){
@@ -961,8 +956,7 @@ function loop(now){
 // 航母位置
 function setCarrierPos(){ carrier.x = PORTRAIT ? 235 : W*0.22; carrier.y = H*0.72; }
 setCarrierPos();
-viewReady = true;
-window.addEventListener('resize', setCarrierPos);
+
 // 初始化停机位占用状态
 parkUsed = PARK_SPOTS.map(()=>false);
 requestAnimationFrame(loop);

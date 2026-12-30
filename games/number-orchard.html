@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>数字魔法果园 🔢🍎</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,9 +11,15 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>数字魔法果园</strong><button type="button" id="listen" aria-label="重听数字">重听</button></nav>
+<script src="../assets/arcade.js"></script>
+<div id="voice-note" role="status" hidden></div>
+<script src="../assets/mandarin.js"></script>
+<script src="../assets/voice.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
@@ -21,12 +27,15 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
 function resize(){
-  W = Math.max(320, window.innerWidth); H = Math.max(320, window.innerHeight);
-  cv.width = W * DPR; cv.height = H * DPR;
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,385,525));
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,items);
+    items.forEach((it,i)=>{ const pos=itemPos(idx,i); it.tx=pos.x; it.ty=pos.y; });
+  }
 }
-window.addEventListener('resize', resize); resize();
+Arcade.watch(cv.parentNode,resize);
+resize();
 const rand = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[(Math.random()*a.length)|0];
 function roundRect(x,y,w,h,r){
@@ -36,8 +45,7 @@ function roundRect(x,y,w,h,r){
 }
 
 // ================== 音效（Web Audio） ==================
-let AC = null;
-function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function audio(){ return ForestVoice.unlock(); }
 function tone(f0,f1,dur,type,vol,delay){
   const ac = audio(); if(!ac) return;
   const t = ac.currentTime+(delay||0);
@@ -55,49 +63,13 @@ const sfx = {
   twinkle(){ [1047,1319,1568].forEach((f,i)=>tone(f,f,0.15,'sine',0.15,i*0.06)); }
 };
 
-// ================== 中文语音朗读 ==================
-let zhVoice = null;
-function pickVoice(){
-  if(!('speechSynthesis' in window)) return;
-  const vs = speechSynthesis.getVoices();
-  zhVoice = vs.find(v=>/zh|Chinese|中文/i.test(v.lang+v.name)) || null;
-}
-if('speechSynthesis' in window){
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice;
-}
-// 语音队列：按顺序播放，念完一个再念下一个，避免 cancel 吞字
-let speakQueue = [], speaking = false;
-function pumpSpeech(){
-  if(speaking) return;
-  const txt = speakQueue.shift();
-  if(txt === undefined) return;
-  if(!('speechSynthesis' in window)) return;
-  speaking = true;
-  try{
-    const u = new SpeechSynthesisUtterance(txt);
-    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
-    u.rate = 0.85; u.pitch = 1.25; u.volume = 1;
-    let done = false;
-    const finish = ()=>{ if(done) return; done = true; speaking = false; pumpSpeech(); };
-    u.onend = finish; u.onerror = finish;
-    speechSynthesis.speak(u);
-    setTimeout(finish, 2600); // 兜底：个别浏览器不触发 onend
-  }catch(e){ speaking = false; pumpSpeech(); }
-}
-function say(txt){
-  if(!('speechSynthesis' in window)) return;
-  speakQueue.push(txt);
-  pumpSpeech();
-}
-function clearSpeech(){
-  speakQueue = []; speaking = false;
-  if('speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} }
-}
-// Chrome 长文本朗读中途卡住的兼容处理
-if('speechSynthesis' in window){
-  setInterval(()=>{ try{ if(speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); }catch(e){} }, 5000);
-}
+function say(txt){ ForestVoice.play(txt); }
+function clearSpeech(){ ForestVoice.stop(); }
+document.getElementById('listen').onclick=()=>{
+  audio();
+  if(!started){ started=true; show(0); }
+  else replay();
+};
 
 // ================== 数据 ==================
 const CN = ['零','一','二','三','四','五','六','七','八','九','十'];
@@ -114,6 +86,7 @@ let timers = [];
 let visited = new Set();
 let confetti = [], stars = [];
 let cardT = 0;           // 卡片动画
+let completed = false;
 let partyT = -1;         // 通关庆祝计时
 let tGlobal = 0;
 let press = { left:0, right:0, card:0 }; // 按钮按下动效
@@ -130,11 +103,11 @@ function show(n, instant){
   visited.add(n);
   sfx.switchS();
   if(n === 0){
-    timers.push(setTimeout(()=>say('零，一个都没有'), 250));
+    say('零，一个都没有');
     return;
   }
   // 先读数字
-  timers.push(setTimeout(()=>say(CN[n]), 200));
+  say(CN[n]);
   // 逐个蹦出物品并数数
   for(let i=0;i<n;i++){
     timers.push(setTimeout(()=>{
@@ -143,7 +116,7 @@ function show(n, instant){
         t:0, c: NUM_COLORS[n], order:i+1, pop:0 });
       sfx.pop();
       say(CN[i+1]);
-    }, 700 + i*650));
+    }, 950 + i*940));
   }
 }
 function replay(){
@@ -539,26 +512,22 @@ requestAnimationFrame(loop);
 // 通关检测
 setInterval(()=>{
   if(!started) return;
-  if(idx===10 && visited.size===11 && partyT<0 && items.length===10){
+  if(!completed && idx===10 && visited.size===11 && partyT<0 && items.length===10){
     const allShown = items.every(it=>it.t>=1);
-    if(allShown){ celebrate(); }
+    if(allShown && items[9].t>2.2){ completed=true; celebrate(); }
   }
 }, 400);
 
 // ================== 输入 ==================
 function inCircle(x,y,c){ return c && (x-c.x)**2+(y-c.y)**2 <= c.r**2; }
 let startPt = null;
-window.addEventListener('pointerdown', e=>{
+cv.addEventListener('pointerdown', e=>{
+  if (!e.isPrimary && e.isTrusted) return;
+  if (e.isTrusted) cv.setPointerCapture?.(e.pointerId);
   audio();
-  const rc = cv.getBoundingClientRect();
-  const x = e.clientX-rc.left, y = e.clientY-rc.top;
+  const {x,y} = Arcade.point(e,cv,W,H);
 
-  if(!started){
-    started = true;
-    setTimeout(()=>{ show(0); }, 200);
-    setTimeout(()=>say('我们来认识数字吧！'), 300);
-    return;
-  }
+  if(!started) return;
   startPt = {x,y};
   if(hitZones && inCircle(x,y,hitZones.lb) && hitZones.lb.enabled){ press.left=1; return; }
   if(hitZones && inCircle(x,y,hitZones.rb) && hitZones.rb.enabled){ press.right=1; return; }
@@ -577,10 +546,12 @@ window.addEventListener('pointerdown', e=>{
     }
   }
 }, {passive:false});
-window.addEventListener('pointerup', e=>{
-  const rc = cv.getBoundingClientRect();
-  const x = e.clientX-rc.left, y = e.clientY-rc.top;
-  if(!started || !startPt) return;
+cv.addEventListener('pointercancel', ()=>{startPt=null;});
+cv.addEventListener('pointerup', e=>{
+  if (!e.isPrimary && e.isTrusted) return;
+  const {x,y} = Arcade.point(e,cv,W,H);
+  if(!started){ started=true; show(0); return; }
+  if(!startPt) return;
   const dx = x-startPt.x;
   if(hitZones && inCircle(startPt.x,startPt.y,hitZones.lb) && hitZones.lb.enabled){ prevNum(); }
   else if(hitZones && inCircle(startPt.x,startPt.y,hitZones.rb) && hitZones.rb.enabled){ nextNum(); }
@@ -588,7 +559,7 @@ window.addEventListener('pointerup', e=>{
   else if(Math.abs(dx)>60){ if(dx>0) prevNum(); else nextNum(); } // 滑动切换
   startPt = null;
 }, {passive:true});
-window.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('contextmenu', e=>e.preventDefault());
 </script>
 </body>
 </html>

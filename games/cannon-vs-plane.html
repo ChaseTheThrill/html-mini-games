@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大炮打飞机 🎉</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,9 +11,12 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>大炮打飞机</strong><span class="arc-space"></span></nav>
+<script src="../assets/arcade.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
@@ -21,12 +24,14 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
 function resize(){
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,500,465));
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,planes,balls,parts,pops,clouds,confetti);
+  }
 }
-window.addEventListener('resize', resize); resize();
+Arcade.watch(cv.parentNode,resize);
+resize();
 
 const rand = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[(Math.random()*a.length)|0];
@@ -134,8 +139,8 @@ function hitPlane(p, bx){
 
 // ================== 输入：点哪里都开炮 ==================
 function onTap(e){ e.preventDefault(); shoot(); }
-window.addEventListener('pointerdown', onTap, {passive:false});
-window.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', onTap, {passive:false});
+cv.addEventListener('contextmenu', e=>e.preventDefault());
 
 // ================== 绘制 ==================
 function drawBG(){
@@ -287,14 +292,14 @@ function drawHUD(){
   roundRect(14, 14, 168, 58, 29); ctx.fill();
   ctx.font = '34px "Comic Sans MS","Microsoft YaHei"';
   ctx.textBaseline = 'middle';
-  ctx.fillText('⭐ ' + stars, 34, 44);
+  ctx.fillStyle='#cd5918'; ctx.fillText('⭐ ' + stars, 34, 44);
   // 大炮按钮提示（小小孩也能理解）
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  roundRect(W/2-96, 14, 192, 58, 29); ctx.fill();
+  roundRect(Math.max(198,W/2-96), 14, 192, 58, 29); ctx.fill();
   ctx.fillStyle = '#E53935';
   ctx.font = 'bold 30px "Comic Sans MS","Microsoft YaHei"';
   ctx.textAlign = 'center';
-  ctx.fillText('👉 点点开炮！', W/2, 44);
+  ctx.fillText('👉 点点开炮！', Math.max(294,W/2), 44);
   ctx.textAlign = 'left';
   ctx.restore();
 }

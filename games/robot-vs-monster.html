@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>机器人打怪兽 🤖👾</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,9 +11,12 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>机器人打怪兽</strong><span class="arc-space"></span></nav>
+<script src="../assets/arcade.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
@@ -21,13 +24,16 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W=0, H=0, DPR=Math.min(window.devicePixelRatio||1, 2), groundY=0;
 function resize(){
-  W=Math.max(320,window.innerWidth); H=Math.max(320,window.innerHeight);
-  cv.width=W*DPR; cv.height=H*DPR;
-  cv.style.width=W+'px'; cv.style.height=H+'px';
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  groundY = H*0.86;
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,615,470));
+  groundY=H*.86;
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,bolts,monsters,parts,pops,confetti,clouds);
+    robot.x=W*.16; robot.y=groundY; buildCity();
+  }
 }
-window.addEventListener('resize',resize); resize();
+Arcade.watch(cv.parentNode,resize);
+resize();
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[(Math.random()*a.length)|0];
 function rr(x,y,w,h,r){
@@ -103,7 +109,6 @@ function buildCity(){
   }
 }
 buildCity();
-window.addEventListener('resize',buildCity);
 
 // ================== 怪兽生成 ==================
 const TYPES=['cyclops','threehead','slime','spiky','furry','longneck','tentacle'];
@@ -183,17 +188,16 @@ function restart(){
   ensureMonsters();
 }
 
-window.addEventListener('pointerdown',e=>{
+cv.addEventListener('pointerdown',e=>{
   e.preventDefault();
-  const rc=cv.getBoundingClientRect();
-  const x=e.clientX-rc.left, y=e.clientY-rc.top;
+  const {x,y} = Arcade.point(e,cv,W,H);
   if(gameState==='dead'){
     if(deathT>1.4) restart();   // 阵亡动画播完后，点一下重新开始
     return;
   }
   hintA=0; fire(x,y);
 },{passive:false});
-window.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ================== 背景绘制 ==================
 function drawBG(){
@@ -977,7 +981,6 @@ function drawStar(x,y,r,a){
   ctx.restore();
 }
 robot.x=W*0.16; robot.y=groundY;
-window.addEventListener('resize',()=>{ robot.x=W*0.16; robot.y=groundY; });
 requestAnimationFrame(loop);
 </script>
 </body>

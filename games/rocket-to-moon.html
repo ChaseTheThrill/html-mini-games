@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小火箭上月球 🚀</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,9 +11,12 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>小火箭上月球</strong><span class="arc-space"></span></nav>
+<script src="../assets/arcade.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
@@ -21,12 +24,14 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
 function resize(){
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,490,545));
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,items,parts,confetti,pops);
+  }
 }
-window.addEventListener('resize', resize); resize();
+Arcade.watch(cv.parentNode,resize);
+resize();
 
 const rand = (a,b) => a + Math.random()*(b-a);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -144,10 +149,10 @@ function rainConfetti(){
 const toScreenY = w => rocketYs + alt - w;
 
 // ================== 输入：点哪里都有反应 ==================
-window.addEventListener('pointerdown', e => {
+cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); tap();
 }, {passive:false});
-window.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('contextmenu', e => e.preventDefault());
 
 function tap(){
   if(state === 'ready'){
@@ -544,7 +549,7 @@ function drawHUD(){
   ctx.fillStyle = '#333'; ctx.fillText('⭐ ' + starsGot, 30, 42);
 
   // 月球进度条
-  const bw = Math.min(W*0.5, 380), bx = W/2 - bw/2, by = 26;
+  const bw = Math.min(W-235, W*0.5, 380), bx = Math.max(180,W/2-bw/2), by = 26;
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; roundRect(bx, by, bw, 18, 9); ctx.fill();
   const pr = clamp(alt/MOON_ALT, 0, 1);
   if(pr > 0.02){

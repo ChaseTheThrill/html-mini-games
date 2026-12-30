@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>点点烟花秀 🎆</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -11,9 +11,12 @@
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:none; }
   #c { display:block; width:100vw; height:100vh; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../assets/arcade.css">
 </head>
 <body>
-<canvas id="c"></canvas>
+<nav class="arc-nav"><a class="arc-back" href="../index.html#classic=all" aria-label="返回松果游乐园">松果<span>游乐园</span></a><strong>点点烟花秀</strong><span class="arc-space"></span></nav>
+<script src="../assets/arcade.js"></script>
+<div class="scene"><canvas id="c"></canvas></div>
 <script>
 "use strict";
 // ================== 基础 ==================
@@ -21,13 +24,14 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
 function resize(){
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const oldW = W, oldH = H;
+  ({W,H,DPR} = Arcade.fit(cv,ctx,565,425));
   buildCity(); buildSkyStars();
+  if (oldW && (oldW !== W || oldH !== H)) {
+    Arcade.move(W/oldW,H/oldH,rockets,parts,pops,rings);
+  }
 }
-window.addEventListener('resize', resize);
+Arcade.watch(cv.parentNode,resize);
 
 const rand = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[(Math.random()*a.length)|0];
@@ -203,14 +207,12 @@ function boom(rk){
 // ================== 输入 ==================
 function onTap(e){
   e.preventDefault();
-  const rc = cv.getBoundingClientRect();
-  const x = (e.clientX!==undefined ? e.clientX : e.touches[0].clientX) - rc.left;
-  const y = (e.clientY!==undefined ? e.clientY : e.touches[0].clientY) - rc.top;
+  const {x,y} = Arcade.point(e,cv,W,H);
   hintA = 0; // 操作提示淡出
   launch(x, Math.min(y, H*0.62));
 }
-window.addEventListener('pointerdown', onTap, {passive:false});
-window.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', onTap, {passive:false});
+cv.addEventListener('contextmenu', e=>e.preventDefault());
 
 // ================== 绘制 ==================
 function drawBG(){
@@ -292,11 +294,12 @@ function drawHUD(){
     ctx.globalAlpha = hintA;
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     const tw = 300;
-    roundRect(W/2-tw/2, 16, tw, 64, 32); ctx.fill();
+    const hintX = W < 760 ? W-tw/2-16 : W/2;
+  roundRect(hintX-tw/2, 16, tw, 64, 32); ctx.fill();
     ctx.fillStyle = '#E53935';
     ctx.font = 'bold 30px "Comic Sans MS","Microsoft YaHei"';
     ctx.textAlign = 'center';
-    ctx.fillText('✨ 点点放烟花！', W/2, 50);
+    ctx.fillText('✨ 点点放烟花！', hintX, 50);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
   }
