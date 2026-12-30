@@ -10,32 +10,32 @@
   const base = document.currentScript
     ? new URL('clips/', document.currentScript.src).href
     : 'assets/clips/';
-  const pending = {},
-    ready = {};
-  function fetchClip(n) {
-    if (ready[n]) return Promise.resolve(true);
-    if (!pending[n])
-      pending[n] = new Promise((resolve) => {
-        const el = document.createElement('script');
-        let settled = false;
-        const done = (ok) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          if (ok) ready[n] = true;
-          else delete pending[n];
-          resolve(ok);
-        };
-        const timer = setTimeout(() => done(false), 6000);
-        el.onload = () => done(true);
-        el.onerror = () => done(false);
-        el.async = true;
-        el.src = base + 'c' + String(n).padStart(3, '0') + '.js';
-        document.head.appendChild(el);
-      });
-    return pending[n];
+  // A file can be shared by repeated taps or by multiple parts of a prompt.
+  // Only a registered clip counts as a cache hit. Failed requests can be retried.
+  const pending = new Map();
+  function fetchClip(key) {
+    if (clip(key)) return Promise.resolve(true);
+    if (pending.has(key)) return pending.get(key);
+    const request = new Promise((resolve) => {
+      const el = document.createElement('script');
+      const done = () => {
+        clearTimeout(timer);
+        el.onload = el.onerror = null;
+        el.remove();
+        resolve(Boolean(clip(key)));
+      };
+      const timer = setTimeout(done, 10000);
+      el.onload = el.onerror = done;
+      el.async = true;
+      el.src = base + 'c' + String(index[key]).padStart(3, '0') + '.js';
+      document.head.appendChild(el);
+    }).catch(() => false).finally(() => pending.delete(key));
+    pending.set(key, request);
+    return request;
   }
   const clean = (s) => String(s || '').replace(/[\s！？。，、：“”！…！?・·]/g, '');
+  const hasKey = (key) => Object.prototype.hasOwnProperty.call(index, key);
+  let retryOnGesture = null;
   let token = 0,
     ctx = null,
     source = null,
@@ -80,10 +80,17 @@
     } catch {}
     return ctx;
   }
+  function activate() {
+    unlock();
+    const retry = retryOnGesture;
+    retryOnGesture = null;
+    if (retry) retry();
+  }
   for (const event of ['pointerup', 'touchend', 'keydown', 'click'])
-    document.addEventListener(event, unlock, { capture: true, passive: true });
+    document.addEventListener(event, activate, { capture: true, passive: true });
   function stop() {
     ++token;
+    retryOnGesture = null;
     clearTimeout(alarm);
     media.onended = media.onerror = media.onplaying = null;
     media.pause();
@@ -108,8 +115,8 @@
       if (id === token)
         status(
           document.getElementById('listen')
-            ? '请点「重听」，并检查媒体音量。'
-            : '请点小喇叭重听，并检查媒体音量。',
+            ? '语音暂时没加载成功，点「重听」再试一次。'
+            : '语音暂时没加载成功，点小喇叭再试一次。',
         );
     };
     const synth = window.speechSynthesis;
@@ -171,84 +178,119 @@
     stop();
     if (document.hidden) return;
     const id = token;
-    let seq = Array.isArray(plan) ? plan.slice() : [plan || text];
+    const seq = Array.isArray(plan) ? plan.slice() : [plan || text];
     const keys = seq.map(clean);
-    if (!keys.length || keys.some((k) => !(k in index))) return system(text, id);
-    const wanted = [...new Set(keys.map((k) => index[k]))];
-    Promise.all(wanted.map(fetchClip)).then((results) => {
-      if (id !== token) return;
-      if (results.some((ok) => !ok) || keys.some((k) => !clip(k))) return system(text, id);
-      advance();
-    });
+    if (!keys.length || keys.some((key) => !hasKey(key))) return system(text, id);
+
+    // Download in parallel, but only wait for the part about to be spoken.
+    // Never shift the queue while a cold request is still in flight.
+    const downloads = keys.map(fetchClip);
+    let pos = 0;
     function advance() {
-      if (id !== token || !seq.length) return;
-      const sentence = seq.shift(),
-        base64 = clip(clean(sentence));
-      if (!base64) return system(sentence, id);
-      let switched = false;
-      const active = () => id === token && !switched;
-      function fallback() {
-        if (!active()) return;
-        switched = true;
-        clearTimeout(alarm);
-        media.onended = media.onerror = media.onplaying = null;
-        media.pause();
-        const context = unlock();
-        if (!context || context.state !== 'running') return system(sentence, id);
-        try {
-          const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-          context.decodeAudioData(
-            bytes.buffer,
-            (buffer) => {
-              if (id !== token) return;
-              const node = (source = context.createBufferSource());
-              node.buffer = buffer;
-              node.connect(context.destination);
-              node.onended = () => {
-                if (id === token) {
-                  source = null;
-                  advance();
-                }
-              };
-              node.start();
-              status('');
-            },
-            () => system(sentence, id),
-          );
-        } catch {
-          system(sentence, id);
-        }
-      }
-      media.onplaying = () => {
-        if (active()) {
-          clearTimeout(alarm);
-          status('');
-        }
-      };
-      media.onended = () => {
-        if (active()) {
-          switched = true;
-          clearTimeout(alarm);
+      if (id !== token || pos === keys.length) return;
+      const key = keys[pos];
+      const ready = () => {
+        if (id !== token) return;
+        if (!clip(key)) return system(seq.slice(pos).join('，'), id);
+        playClip(clip(key), id, () => {
+          pos++;
           advance();
-        }
+        }, () => system(seq.slice(pos).join('，'), id));
       };
-      media.onerror = fallback;
+      if (clip(key)) ready();
+      else downloads[pos].then(ready);
+    }
+    advance();
+  }
+
+  function playClip(base64, id, next, failed) {
+    // Only one output owns this part. Late callbacks from a previous attempt
+    // (decode timeout, rejected play promise or rapid game switch) are ignored.
+    let attempt = 0;
+    const current = (n) => id === token && n === attempt;
+    function finished(n) {
+      if (!current(n)) return;
+      attempt++;
+      clearTimeout(alarm);
+      source = null;
+      media.onended = media.onerror = media.onplaying = null;
+      next();
+    }
+
+    // Reuse the AudioContext resumed inside the actual touch/click handler.
+    // Download completion itself is not a user gesture on mobile browsers.
+    function start() {
+      if (id !== token) return;
+      status('');
+      if (ctx?.state !== 'running') return useMedia(true);
+      const n = ++attempt;
+      const fallback = () => {
+        if (current(n)) useMedia();
+      };
+      alarm = setTimeout(fallback, 2500);
       try {
-        media.src = 'data:audio/mpeg;base64,' + base64;
-        alarm = setTimeout(() => {
-          if (active() && (!media.currentTime || media.paused)) fallback();
-        }, 1900);
-        const task = media.play();
-        if (task) task.catch(fallback);
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        ctx.decodeAudioData(bytes.buffer, (buffer) => {
+          if (!current(n)) return;
+          clearTimeout(alarm);
+          if (ctx.state !== 'running') return fallback();
+          try {
+            const node = ctx.createBufferSource();
+            node.buffer = buffer;
+            node.connect(ctx.destination);
+            node.onended = () => finished(n);
+            node.start();
+            source = node;
+          } catch {
+            fallback();
+          }
+        }, fallback);
       } catch {
         fallback();
       }
     }
-    advance();
+
+    function useMedia(waitingForContext = false) {
+      clearTimeout(alarm);
+      const n = ++attempt;
+      const fail = (error) => {
+        if (!current(n)) return;
+        attempt++;
+        clearTimeout(alarm);
+        media.onended = media.onerror = media.onplaying = null;
+        media.pause();
+        // resume() may have completed while the media element was starting.
+        if (waitingForContext && ctx?.state === 'running') return start();
+        if (error?.name === 'NotAllowedError') {
+          // A direct link may have no gesture yet. Keep only the current part.
+          retryOnGesture = start;
+          status('轻触画面即可开启声音。');
+        } else failed();
+      };
+      media.onplaying = () => {
+        if (current(n)) clearTimeout(alarm);
+      };
+      media.onended = () => finished(n);
+      media.onerror = fail;
+      try {
+        media.src = 'data:audio/mpeg;base64,' + base64;
+        alarm = setTimeout(() => {
+          if (!media.currentTime || media.paused) fail();
+        }, 2500);
+        media.play()?.catch(fail);
+      } catch (error) {
+        fail(error);
+      }
+    }
+    start();
   }
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });
-  window.ForestVoice = { stop, play, unlock, has: (text) => clean(text) in index };
+  function prepare(sentences) {
+    if (document.hidden) return;
+    sentences.map(clean).filter(hasKey).forEach(fetchClip);
+  }
+  window.ForestVoice = { stop, play, unlock, prepare, has: (text) => hasKey(clean(text)) };
 })();

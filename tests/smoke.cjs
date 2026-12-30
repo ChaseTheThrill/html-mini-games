@@ -87,12 +87,13 @@ const player = {
     },
   },
 };
-vm.runInNewContext(readSource('assets/mandarin.js'), player);
+vm.runInNewContext(readSource('assets/voice-index.js'), player);
 vm.runInNewContext(readSource('assets/voice.js'), player);
 const has = player.window.ForestVoice.has;
 let requests = 0;
 sandbox.ForestVoice = {
   has,
+  count: () => requests,
   stop() {},
   play(text, clips) {
     requests++;
@@ -106,7 +107,7 @@ sandbox.checkClassic = (key) => {
     new vm.Script(inline[1], { filename: key });
 };
 const entry = readSource('index.html').split('<script>')[1].split('</script>')[0];
-const cases = () => {
+const cases = async () => {
   assert.equal(bySlug.size, 30);
   sound = false;
   for (let i = 0; i < 30; i++) {
@@ -152,6 +153,7 @@ const cases = () => {
     assert.equal(idx, -1);
   }
   console.log('passed 30 game links, 60 old links, 5 ages, 8 skills and invalid links');
+  await Promise.resolve();
   sound = true;
   guide();
   assert(modal.innerHTML.includes('guideitem'));
@@ -165,6 +167,9 @@ const cases = () => {
     let count = nRounds[i];
     for (let j = 0; j < count; j++) {
       assert.equal(round, j);
+      const before = ForestVoice.count();
+      await Promise.resolve();
+      assert.equal(ForestVoice.count(), before + 1, 'auto prompt: ' + games[i][0] + ' / ' + j);
       replay();
       if (state.temp.palette) for (let k of state.temp.palette) say(names[k]);
       let m = state.temp,
@@ -187,6 +192,7 @@ const cases = () => {
           break;
         case 'memory':
           hideList();
+          await Promise.resolve();
           replay();
           m.want.forEach((k) => pack(k, b));
           break;
@@ -258,6 +264,10 @@ const cases = () => {
     assert(ForestVoice.has(text), text);
   home();
 };
-vm.runInNewContext(entry + '\n(' + cases.toString() + ')()', sandbox);
-assert(requests >= 84);
-console.log('Passed classic game checks and', requests, 'voice requests.');
+vm.runInNewContext(entry + '\n(' + cases.toString() + ')()', sandbox).then(() => {
+  assert(requests >= 84);
+  console.log('Passed classic game checks and', requests, 'voice requests.');
+}).catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

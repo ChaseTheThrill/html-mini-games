@@ -848,7 +848,7 @@
 <script src="../assets/arcade.js"></script>
 <div id="voice-note" role="status" hidden></div>
 <script src="../assets/voice-index.js"></script>
-<script src="../assets/voice.js"></script>
+<script src="../assets/voice.js?v=fix2"></script>
 
   <div class="game" id="game">
 
@@ -1008,12 +1008,9 @@
     // ============================================================
     // 语音提示
     // ============================================================
-    let announced = false;
     function readBall() {
-      announced = true;
       ForestVoice.play('请瞄准' + currentBallNumber, ['请瞄准','零一二三四五六七八九十'[currentBallNumber]]);
     }
-    function initSpeech() { if (!announced) readBall(); }
     document.getElementById('listen').onclick = readBall;
 
     // 背景音乐
@@ -1226,7 +1223,7 @@
       cannonTip.style.color = colors[currentBallNumber] || '#e74c3c';
       cannonTip.style.borderColor = colors[currentBallNumber] || '#e74c3c';
 
-      if (announced) readBall();
+      readBall();
     }
 
     // ============================================================
@@ -1234,7 +1231,6 @@
     // ============================================================
     function fireCannon() {
       if (isFiring) return;
-      announced=true;
       ForestVoice.stop();
       isFiring = true;
       btnFire.disabled = true; btnLeft.disabled = true; btnRight.disabled = true;
@@ -1484,21 +1480,18 @@
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      initSpeech();
       rotateCannon(-1);
     }
     function handleBtnRight(e) {
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      initSpeech();
       rotateCannon(1);
     }
     function handleBtnFire(e) {
       e.preventDefault();
       e.stopPropagation();
       unlockAudio();
-      announced = true;
       fireCannon();
     }
 
@@ -1516,7 +1509,6 @@
         e.preventDefault();
         e.stopPropagation();
         unlockAudio();
-        initSpeech();
         var index = parseInt(card.getAttribute('data-index'));
         aimAtNumber(index);
       });
@@ -1524,7 +1516,6 @@
         e.preventDefault();
         e.stopPropagation();
         unlockAudio();
-        initSpeech();
         var index = parseInt(card.getAttribute('data-index'));
         aimAtNumber(index);
       }, { passive: false });
@@ -1542,7 +1533,6 @@
       cannonBarrel.style.transform = 'translateX(-50%) rotate(0deg)';
       loadNewBall();
 
-      document.addEventListener('keydown', initSpeech, {once:true});
       alignCannon();
     }
 
