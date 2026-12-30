@@ -4,7 +4,37 @@
   const media = document.createElement('audio');
   media.preload = 'auto';
   media.playsInline = true;
-  const bank = window.ACORN_CLIPS || {};
+  const index = window.ACORN_INDEX || {};
+  const clip = (key) => (window.ACORN_CLIPS || {})[key];
+  // Clips live in assets/clips/cNNN.js and are fetched only when a prompt needs them.
+  const base = document.currentScript
+    ? new URL('clips/', document.currentScript.src).href
+    : 'assets/clips/';
+  const pending = {},
+    ready = {};
+  function fetchClip(n) {
+    if (ready[n]) return Promise.resolve(true);
+    if (!pending[n])
+      pending[n] = new Promise((resolve) => {
+        const el = document.createElement('script');
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (ok) ready[n] = true;
+          else delete pending[n];
+          resolve(ok);
+        };
+        const timer = setTimeout(() => done(false), 6000);
+        el.onload = () => done(true);
+        el.onerror = () => done(false);
+        el.async = true;
+        el.src = base + 'c' + String(n).padStart(3, '0') + '.js';
+        document.head.appendChild(el);
+      });
+    return pending[n];
+  }
   const clean = (s) => String(s || '').replace(/[\s！？。，、：“”！…！?・·]/g, '');
   let token = 0,
     ctx = null,
@@ -142,11 +172,18 @@
     if (document.hidden) return;
     const id = token;
     let seq = Array.isArray(plan) ? plan.slice() : [plan || text];
-    if (!seq.length || seq.some((s) => !bank[clean(s)])) return system(text, id);
+    const keys = seq.map(clean);
+    if (!keys.length || keys.some((k) => !(k in index))) return system(text, id);
+    const wanted = [...new Set(keys.map((k) => index[k]))];
+    Promise.all(wanted.map(fetchClip)).then((results) => {
+      if (id !== token) return;
+      if (results.some((ok) => !ok) || keys.some((k) => !clip(k))) return system(text, id);
+      advance();
+    });
     function advance() {
       if (id !== token || !seq.length) return;
       const sentence = seq.shift(),
-        base64 = bank[clean(sentence)];
+        base64 = clip(clean(sentence));
       if (!base64) return system(sentence, id);
       let switched = false;
       const active = () => id === token && !switched;
@@ -213,5 +250,5 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });
-  window.ForestVoice = { stop, play, unlock, has: (text) => !!bank[clean(text)] };
+  window.ForestVoice = { stop, play, unlock, has: (text) => clean(text) in index };
 })();
