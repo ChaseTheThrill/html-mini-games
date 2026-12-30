@@ -91,6 +91,53 @@
   footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;color:var(--sub);font-size:13px}
   footer a{color:var(--acc2)}
   @media (max-width:520px){ .hero{padding:44px 0 22px} .cover{height:112px;font-size:46px} }
+  .card[hidden]{display:none}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr))}
+  .family{grid-column:1/-1;display:grid;grid-template-columns:230px minmax(0,1fr) 174px;
+    background:linear-gradient(115deg,#1d3456,#161f3d);align-items:center}
+  .family:hover{transform:none}
+  .family-art{background:linear-gradient(153deg,#9ddff1,#ceefe6);align-self:stretch;display:grid;align-items:end}
+  .family-art svg{width:100%;height:auto;display:block}
+  .family-main{padding:18px 22px}
+  .family-main .ttl{font-size:23px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:1px 0 3px}
+  .family-main .mini{color:#ffdb8c;background:#ffd1660c;border-color:#ffd16645;font-weight:600;font-size:12px}
+  .family-options{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .family-options a{font-size:14px;font-weight:650;padding:8px 12px;border:1px solid #ffffff30;background:#ffffff09;border-radius:10px}
+  .family-options a:hover,.family-options a:focus-visible{border-color:var(--acc2);color:var(--acc2)}
+  .family-actions{padding-right:20px;display:flex;flex-direction:column;gap:9px;text-align:center}
+  .family-actions .btn{border-radius:12px;justify-content:center}
+  .code-link{font-size:13px;color:var(--sub);padding:4px}
+  .code-link:hover{color:var(--acc2)}
+  .filters{scroll-margin-top:78px}
+  @media(max-width:980px){
+    .family{grid-template-columns:165px 1fr 152px}
+    .family-main{padding:16px}.family-options a{padding:8px 9px}
+  }
+  @media(max-width:760px){
+    .family{display:flex;align-items:stretch}
+    .family-art{display:flex;justify-content:center;height:123px;align-items:end}
+    .family-art svg{height:100%;width:auto}
+    .family-actions{display:grid;grid-template-columns:1fr 1fr auto;padding:0 16px 16px;align-items:center}
+    .family-actions .btn{padding:10px 6px}
+    .family-options a{flex:auto;text-align:center}
+  }
+  @media(max-width:520px){
+    .family-actions{grid-template-columns:1fr 1fr;gap:6px}
+    .family-actions .play{padding:10px 3px}
+    .code-link{grid-column:1/-1}
+    .filters{margin:22px 0 18px;gap:6px}.chip{padding:9px 12px}
+    .nav{gap:4px}.nav .btn{padding:8px 10px}.logo{font-size:14px}
+    .hero{padding:26px 0 6px}.lead{font-size:14px}.badges{margin-top:14px}
+  }
+  @media(max-width:520px){
+    .hero h1 em{white-space:nowrap}
+    .badges .tag:not(#game-count){display:none}
+    .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .chip{padding:9px 2px}
+    .family-art{height:102px;background:linear-gradient(to bottom,#a1e2f1 0%,#d2f1e6 100%)}
+    .family-main{padding:13px}
+    .family-main .ttl{font-size:20px}
+  }
 </style>
 </head>
 <body>
@@ -111,19 +158,70 @@
     <div class="badges">
       <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span>
       <span class="tag">Canvas</span><span class="tag">Web Audio</span><span class="tag">零依赖 · 无外部素材</span>
-      <span class="tag">9 款游戏</span>
+      <span class="tag" id="game-count">9 款独立游戏 · 1 个合集（30 个主题）</span>
     </div>
   </section>
 
-  <div class="filters" id="filters">
-    <div class="chip on" data-f="all">全部</div>
-    <div class="chip" data-f="shoot">射击对战</div>
-    <div class="chip" data-f="explore">探索冒险</div>
-    <div class="chip" data-f="learn">益智启蒙</div>
-    <div class="chip" data-f="relax">休闲治愈</div>
+  <div class="filters" id="filters" role="group" aria-label="游戏分类">
+    <button type="button" class="chip on" data-f="all">全部</button>
+    <button type="button" class="chip" data-f="family">亲子分龄</button>
+    <button type="button" class="chip" data-f="shoot">射击对战</button>
+    <button type="button" class="chip" data-f="explore">探索冒险</button>
+    <button type="button" class="chip" data-f="learn">益智启蒙</button>
+    <button type="button" class="chip" data-f="relax">休闲治愈</button>
   </div>
 
   <section class="grid" id="grid">
+
+    <article class="card family" data-c="family learn" data-collection="30">
+      <div class="family-art" aria-hidden="true">
+        <svg viewBox="0 0 264 160" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 119 Q72 62 158 119 T285 116 V160 H0" fill="#72bf8b"/>
+          <path d="M0 144 Q138 91 264 133 V160 H0" fill="#b9df77"/>
+          <g fill="#fff9ec">
+            <ellipse cx="65" cy="51" rx="14" ry="39" transform="rotate(-16 65 51)"/>
+            <ellipse cx="113" cy="50" rx="14" ry="39" transform="rotate(13 113 50)"/>
+            <rect x="29" y="52" width="121" height="87" rx="44"/>
+          </g>
+          <g fill="#ffacaa">
+            <ellipse cx="64" cy="47" rx="7" ry="25" transform="rotate(-16 64 47)"/>
+            <ellipse cx="114" cy="45" rx="7" ry="25" transform="rotate(13 114 45)"/>
+            <ellipse cx="51" cy="108" rx="10" ry="6"/><ellipse cx="128" cy="108" rx="10" ry="6"/>
+          </g>
+          <g fill="none" stroke="#412b28" stroke-width="5" stroke-linecap="round">
+            <path d="M61 95q6-10 13 0M105 95q6-10 13 0"/>
+          </g>
+          <path fill="#412b28" d="M80 105h19q-8 24-19 0"/>
+          <g transform="rotate(14 172 101)">
+            <path fill="#ffb759" d="M128 88Q132 143 173 148Q214 137 215 88Z"/>
+            <path fill="#95532c" d="M123 90Q125 56 172 57T221 90Q221 97 209 97H135Q123 97 123 90Z"/>
+            <path d="M169 64Q164 52 173 45" stroke="#72402d" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path fill="#41955e" d="M171 52Q174 28 208 30Q198 56 171 52"/>
+            <path d="M139 80l6-5M161 78l5-5M184 77l5 5" fill="none" stroke="#c48352" stroke-width="6" stroke-linecap="round"/>
+            <g fill="#4c2d21"><circle cx="156" cy="112" r="4"/><circle cx="188" cy="112" r="4"/></g>
+            <path d="M166 118q6 8 12 0" stroke="#4c2d21" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+          <g fill="#fff3a0"><path d="M25 17l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/><path d="M219 33l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/></g>
+        </svg>
+      </div>
+      <div class="family-main">
+        <div class="en">Acorn Playground</div>
+        <h2 class="ttl">松果游乐园 <span class="mini">亲子共玩 · 30 个主题</span></h2>
+        <p class="desc">和小兔分午餐，和小熊认表情。选个年龄一起玩，也可以按能力找游戏。</p>
+        <div class="family-options" aria-label="按建议年龄选游戏">
+          <a href="games/acorn-playground.html#age=30">2.5–3 岁</a>
+          <a href="games/acorn-playground.html#age=36">3–3.5 岁</a>
+          <a href="games/acorn-playground.html#age=42">3.5–4 岁</a>
+          <a href="games/acorn-playground.html#age=48">4–4.5 岁</a>
+          <a href="games/acorn-playground.html#age=54">4.5–5 岁</a>
+        </div>
+      </div>
+      <div class="family-actions">
+        <a class="play" href="games/acorn-playground.html">▶ 进入游乐园</a>
+        <a class="btn btn-ghost" href="games/acorn-playground.html#skill=language">按能力选游戏</a>
+        <a class="code-link" href="https://github.com/ChaseTheThrill/html-mini-games/blob/main/games/acorn-playground.html" target="_blank" rel="noopener">&lt;/&gt; 查看源码</a>
+      </div>
+    </article>
 
     <article class="card" data-c="shoot">
       <div class="cover c1">🎯</div>
@@ -256,7 +354,7 @@
   <section class="about">
     <h2>关于这个游戏实验室</h2>
     <p>
-      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，图形用 Canvas 或纯 CSS 绘制，音效用 Web Audio 实时合成，启蒙类还带中文语音朗读，整个仓库不到 300 KB。
+      这里的每款游戏都是一个独立的 HTML 文件：没有构建步骤、没有后端、没有第三方依赖，画面用 Canvas、SVG 或 CSS 绘制，音效用 Web Audio 合成。部分启蒙游戏可以朗读中文，语音支持取决于设备和浏览器。
       想新增一款游戏，只要把 HTML 放进 <code>games/</code> 目录，再在本页加一张卡片即可，推送到 <code>main</code> 分支后 GitHub Pages 会自动更新。
     </p>
   </section>
@@ -270,14 +368,35 @@
 </footer>
 
 <script>
-  const chips = document.querySelectorAll('.chip');
-  const cards = document.querySelectorAll('.card');
-  chips.forEach(c => c.addEventListener('click', () => {
-    chips.forEach(x => x.classList.remove('on'));
-    c.classList.add('on');
-    const f = c.dataset.f;
-    cards.forEach(card => { card.style.display = (f === 'all' || card.dataset.c === f) ? '' : 'none'; });
+  // Cards may belong to several filters. Count a collection once.
+  const chips = [...document.querySelectorAll('#filters .chip')];
+  const cards = [...document.querySelectorAll('#grid .card')];
+  const collections = cards.filter(card => card.hasAttribute('data-collection'));
+  const topics = collections.reduce((n, card) => n + Number(card.dataset.collection), 0);
+  document.getElementById('game-count').textContent =
+    (cards.length - collections.length) + ' 款独立游戏' +
+    (collections.length ? ' · ' + collections.length + ' 个合集（' + topics + ' 个主题）' : '');
+
+  function filterCards() {
+    const value = location.hash.slice(1);
+    const category = chips.some(chip => chip.dataset.f === value) ? value : 'all';
+    for (const chip of chips) {
+      const selected = chip.dataset.f === category;
+      chip.classList.toggle('on', selected);
+      chip.setAttribute('aria-pressed', String(selected));
+    }
+    for (const card of cards) {
+      const tags = (card.dataset.c || '').split(/\s+/);
+      card.hidden = category !== 'all' && !tags.includes(category);
+    }
+  }
+  chips.forEach(chip => chip.addEventListener('click', () => {
+    const next = chip.dataset.f;
+    if (location.hash !== '#' + next) location.hash = next;
+    filterCards();
   }));
+  window.addEventListener('hashchange', filterCards);
+  filterCards();
 </script>
 </body>
 </html>
